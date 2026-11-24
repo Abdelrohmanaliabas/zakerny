@@ -98,6 +98,18 @@ class NotificationService extends ChangeNotifier {
           }
         }
       }
+
+      // Clean up any excessive backlog of active notifications from an unexpected reboot flood
+      try {
+        final activeNotifications = await _plugin
+            .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin
+            >()
+            ?.getActiveNotifications();
+        if (activeNotifications != null && activeNotifications.length > 5) {
+          await _plugin.cancelAll();
+        }
+      } catch (_) {}
     } catch (_) {}
   }
 
@@ -354,15 +366,18 @@ class NotificationService extends ChangeNotifier {
         ? enabledReminders
         : defaultDhikrReminders;
 
-    // Schedule across next 3 days during active daytime hours (8:00 AM to 10:30 PM)
-    for (int dayOffset = 0; dayOffset < 3; dayOffset++) {
+    // Schedule daytime reminders for upcoming slots (limit to max 12 slots to prevent alarm backlog/flooding)
+    const maxSlots = 12;
+    var scheduledCount = 0;
+
+    for (int dayOffset = 0; dayOffset < 2; dayOffset++) {
       final date = now.add(Duration(days: dayOffset));
       final startDay = DateTime(date.year, date.month, date.day, 8, 0);
       final endDay = DateTime(date.year, date.month, date.day, 22, 30);
 
       var scheduledTime = startDay;
       while (scheduledTime.isBefore(endDay)) {
-        if (scheduledTime.isAfter(now)) {
+        if (scheduledTime.isAfter(now.add(const Duration(seconds: 30)))) {
           final item = itemsToUse[dhikrIndex % itemsToUse.length];
           dhikrIndex++;
 
@@ -372,12 +387,13 @@ class NotificationService extends ChangeNotifier {
             scheduledTime: scheduledTime,
             playVoice: preferences.dhikrVoiceEnabled,
           );
+          scheduledCount++;
 
-          if (reminderId >= 5200) break;
+          if (scheduledCount >= maxSlots) break;
         }
         scheduledTime = scheduledTime.add(Duration(minutes: intervalMinutes));
       }
-      if (reminderId >= 5200) break;
+      if (scheduledCount >= maxSlots) break;
     }
   }
 
@@ -459,7 +475,7 @@ class NotificationService extends ChangeNotifier {
   Future<void> cancelDhikrNotifications() async {
     if (!isSupported) return;
     try {
-      for (int id = 5000; id < 5250; id++) {
+      for (int id = 5000; id < 5050; id++) {
         await _plugin.cancel(id: id);
       }
     } catch (_) {}
