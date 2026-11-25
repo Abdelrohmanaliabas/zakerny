@@ -1022,6 +1022,135 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
           const SizedBox(height: 20),
           Text(
+            'آية أو حديث كل ساعة (شاشة القفل)',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 10),
+          Card(
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: BorderSide(
+                color: _prefs.lockScreenVerseEnabled
+                    ? const Color(0xFF0D9488)
+                    : colorScheme.outlineVariant,
+                width: _prefs.lockScreenVerseEnabled ? 1.5 : 1,
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    secondary: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0D9488).withValues(alpha: 0.15),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.screen_lock_portrait_rounded,
+                        color: Color(0xFF0D9488),
+                      ),
+                    ),
+                    title: const Text(
+                      'تفعيل آية أو حديث كل ساعة في شاشة القفل',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    subtitle: const Text(
+                      'إظهار آية قرآنية كريمة (مع ذكر اسم السورة ورقم الآية) أو حديث نبوي شريف في شاشة قفل الهاتف كل ساعة للتأمل والتدبر.',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                    value: _prefs.lockScreenVerseEnabled,
+                    onChanged: (val) {
+                      setState(() {
+                        _prefs = _prefs.copyWith(lockScreenVerseEnabled: val);
+                      });
+                      _save(_prefs);
+                    },
+                  ),
+                  if (_prefs.lockScreenVerseEnabled) ...[
+                    const Divider(height: 20),
+                    const Text(
+                      'نوع المحتوى المعروض:',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        ChoiceChip(
+                          label: const Text('آيات وأحاديث متنوعة'),
+                          selected: _prefs.lockScreenContentType == 'both',
+                          onSelected: (selected) {
+                            if (selected) {
+                              setState(() {
+                                _prefs = _prefs.copyWith(lockScreenContentType: 'both');
+                              });
+                              _save(_prefs);
+                            }
+                          },
+                        ),
+                        ChoiceChip(
+                          label: const Text('آيات قرآنية فقط'),
+                          selected: _prefs.lockScreenContentType == 'quran',
+                          onSelected: (selected) {
+                            if (selected) {
+                              setState(() {
+                                _prefs = _prefs.copyWith(lockScreenContentType: 'quran');
+                              });
+                              _save(_prefs);
+                            }
+                          },
+                        ),
+                        ChoiceChip(
+                          label: const Text('أحاديث نبوية فقط'),
+                          selected: _prefs.lockScreenContentType == 'hadith',
+                          onSelected: (selected) {
+                            if (selected) {
+                              setState(() {
+                                _prefs = _prefs.copyWith(lockScreenContentType: 'hadith');
+                              });
+                              _save(_prefs);
+                            }
+                          },
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: () async {
+                            final messenger = ScaffoldMessenger.of(context);
+                            await widget.prayer.notifications.showTestLockScreenNotification(
+                              contentType: _prefs.lockScreenContentType,
+                            );
+                            if (!mounted) return;
+                            messenger.showSnackBar(
+                              const SnackBar(
+                                content: Text('تم إرسال الإشعار بنجاح! أغلق هاتفك لتراه على شاشة القفل 📱'),
+                                backgroundColor: Color(0xFF0D9488),
+                                duration: Duration(seconds: 4),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.notifications_active_outlined, size: 18),
+                          label: const Text('📱 تجربة إشعار شاشة القفل الآن', style: TextStyle(fontSize: 12)),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 20),
+          Text(
             'مواقيت الصلاة والموقع',
             style: Theme.of(context).textTheme.titleLarge,
           ),

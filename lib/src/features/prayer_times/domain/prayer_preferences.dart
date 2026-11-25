@@ -33,6 +33,8 @@ class PrayerPreferences {
     this.dhikrVoiceEnabled = true,
     this.enabledDhikrIds = defaultEnabledDhikrIds,
     this.fastingReminderEnabled = true,
+    this.lockScreenVerseEnabled = true,
+    this.lockScreenContentType = 'both',
   });
 
   factory PrayerPreferences.defaults() => const PrayerPreferences(
@@ -58,6 +60,8 @@ class PrayerPreferences {
     dhikrVoiceEnabled: true,
     enabledDhikrIds: defaultEnabledDhikrIds,
     fastingReminderEnabled: true,
+    lockScreenVerseEnabled: true,
+    lockScreenContentType: 'both',
   );
 
   final String city;
@@ -76,6 +80,8 @@ class PrayerPreferences {
   final bool dhikrVoiceEnabled;
   final List<String> enabledDhikrIds;
   final bool fastingReminderEnabled;
+  final bool lockScreenVerseEnabled;
+  final String lockScreenContentType;
 
   AdhanVoice get selectedVoice => getAdhanVoiceById(adhanVoice);
 
@@ -96,6 +102,8 @@ class PrayerPreferences {
     bool? dhikrVoiceEnabled,
     List<String>? enabledDhikrIds,
     bool? fastingReminderEnabled,
+    bool? lockScreenVerseEnabled,
+    String? lockScreenContentType,
   }) {
     return PrayerPreferences(
       city: city ?? this.city,
@@ -114,6 +122,8 @@ class PrayerPreferences {
       dhikrVoiceEnabled: dhikrVoiceEnabled ?? this.dhikrVoiceEnabled,
       enabledDhikrIds: enabledDhikrIds ?? this.enabledDhikrIds,
       fastingReminderEnabled: fastingReminderEnabled ?? this.fastingReminderEnabled,
+      lockScreenVerseEnabled: lockScreenVerseEnabled ?? this.lockScreenVerseEnabled,
+      lockScreenContentType: lockScreenContentType ?? this.lockScreenContentType,
     );
   }
 
@@ -153,6 +163,10 @@ class PrayerPreferences {
           defaults.enabledDhikrIds,
       fastingReminderEnabled:
           json['fastingReminderEnabled'] as bool? ?? defaults.fastingReminderEnabled,
+      lockScreenVerseEnabled:
+          json['lockScreenVerseEnabled'] as bool? ?? defaults.lockScreenVerseEnabled,
+      lockScreenContentType:
+          json['lockScreenContentType'] as String? ?? defaults.lockScreenContentType,
     );
   }
 
@@ -173,5 +187,7 @@ class PrayerPreferences {
     'dhikrVoiceEnabled': dhikrVoiceEnabled,
     'enabledDhikrIds': enabledDhikrIds,
     'fastingReminderEnabled': fastingReminderEnabled,
+    'lockScreenVerseEnabled': lockScreenVerseEnabled,
+    'lockScreenContentType': lockScreenContentType,
   };
 }

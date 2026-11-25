@@ -16,6 +16,7 @@ import 'package:zakerny/src/features/prayer_times/domain/adhan_voice.dart';
 import 'package:zakerny/src/features/dhikr_reminders/domain/dhikr_reminder_item.dart';
 import 'package:zakerny/src/features/prayer_times/overlay/adhan_overlay_widget.dart';
 import 'package:zakerny/src/features/prayer_times/presentation/in_app_adhan_dialog.dart';
+import 'package:zakerny/src/features/lock_screen/data/lock_screen_items.dart';
 import 'package:zakerny/src/core/location/city_detector.dart';
 import 'package:zakerny/src/core/widgets/zekrni_header.dart';
 
@@ -442,6 +443,65 @@ void main() {
 
     final restored = PrayerPreferences.fromJson(json);
     expect(restored.fastingReminderEnabled, isFalse);
+  });
+
+  test('PrayerPreferences serializes and deserializes lockScreenVerseEnabled & lockScreenContentType', () {
+    final defaults = PrayerPreferences.defaults();
+    expect(defaults.lockScreenVerseEnabled, isTrue);
+    expect(defaults.lockScreenContentType, 'both');
+
+    final modified = defaults.copyWith(
+      lockScreenVerseEnabled: false,
+      lockScreenContentType: 'quran',
+    );
+    expect(modified.lockScreenVerseEnabled, isFalse);
+    expect(modified.lockScreenContentType, 'quran');
+
+    final json = modified.toJson();
+    expect(json['lockScreenVerseEnabled'], isFalse);
+    expect(json['lockScreenContentType'], 'quran');
+
+    final restored = PrayerPreferences.fromJson(json);
+    expect(restored.lockScreenVerseEnabled, isFalse);
+    expect(restored.lockScreenContentType, 'quran');
+  });
+
+  test('curated lock screen Quran verses and Hadiths are complete and valid', () {
+    expect(curatedQuranVerses.isNotEmpty, isTrue);
+    expect(curatedHadiths.isNotEmpty, isTrue);
+
+    for (final verse in curatedQuranVerses) {
+      expect(verse.type, LockScreenItemType.quran);
+      expect(verse.surahName, isNotNull);
+      expect(verse.surahName!.isNotEmpty, isTrue);
+      expect(verse.ayahNumber, isNotNull);
+      expect(verse.ayahNumber! > 0, isTrue);
+      expect(verse.text.isNotEmpty, isTrue);
+      expect(verse.notificationTitle.contains(verse.surahName!), isTrue);
+      expect(verse.notificationTitle.contains(verse.ayahNumber.toString()), isTrue);
+      expect(verse.notificationBody.contains(verse.text), isTrue);
+      expect(verse.payload.startsWith('lockscreen:quran:'), isTrue);
+    }
+
+    for (final hadith in curatedHadiths) {
+      expect(hadith.type, LockScreenItemType.hadith);
+      expect(hadith.text.isNotEmpty, isTrue);
+      expect(hadith.source.isNotEmpty, isTrue);
+      expect(hadith.notificationTitle.contains(hadith.source), isTrue);
+      expect(hadith.notificationBody.contains(hadith.text), isTrue);
+      expect(hadith.payload.startsWith('lockscreen:hadith:'), isTrue);
+    }
+
+    final bothItem1 = getLockScreenItemForIndex(0, contentType: 'both');
+    final bothItem2 = getLockScreenItemForIndex(1, contentType: 'both');
+    expect(bothItem1.type, LockScreenItemType.quran);
+    expect(bothItem2.type, LockScreenItemType.hadith);
+
+    final quranItem = getLockScreenItemForIndex(0, contentType: 'quran');
+    expect(quranItem.type, LockScreenItemType.quran);
+
+    final hadithItem = getLockScreenItemForIndex(0, contentType: 'hadith');
+    expect(hadithItem.type, LockScreenItemType.hadith);
   });
 }
 

@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../features/dhikr_reminders/domain/dhikr_reminder_item.dart';
+import '../../features/lock_screen/data/lock_screen_items.dart';
 import '../../features/prayer_times/domain/adhan_voice.dart';
 import '../../features/prayer_times/domain/prayer_day.dart';
 import '../../features/prayer_times/domain/prayer_preferences.dart';
@@ -93,6 +94,10 @@ class NotificationService extends ChangeNotifier {
             _setPendingRoute('/adhkar');
           } else if (payload.startsWith('fasting:')) {
             _setPendingRoute('/occasions');
+          } else if (payload.startsWith('lockscreen:quran')) {
+            _setPendingRoute('/quran');
+          } else if (payload.startsWith('lockscreen:hadith')) {
+            _setPendingRoute('/hadith');
           } else {
             _setPendingRoute(payload);
           }
@@ -153,6 +158,10 @@ class NotificationService extends ChangeNotifier {
         _setPendingRoute('/adhkar');
       } else if (payload.startsWith('fasting:')) {
         _setPendingRoute('/occasions');
+      } else if (payload.startsWith('lockscreen:quran')) {
+        _setPendingRoute('/quran');
+      } else if (payload.startsWith('lockscreen:hadith')) {
+        _setPendingRoute('/hadith');
       } else {
         _setPendingRoute(payload);
       }
@@ -528,6 +537,9 @@ class NotificationService extends ChangeNotifier {
 
     // 4. Schedule Fasting Reminders (Monday, Thursday, and White Days):
     await scheduleFastingNotifications(days: days, preferences: preferences);
+
+    // 5. Schedule Hourly Lock Screen Verses (Quranic Ayah or Hadith every hour):
+    await scheduleHourlyLockScreenVerses(preferences: preferences);
   }
 
   /// Immediate test notification to verify audio, aesthetics, and actions
@@ -880,6 +892,176 @@ class NotificationService extends ChangeNotifier {
         ),
       ),
       payload: 'fasting:test',
+    );
+  }
+
+  /// Hourly Lock Screen Quranic Ayah / Hadith Notifications (آية أو حديث كل ساعة على شاشة القفل)
+  Future<void> scheduleHourlyLockScreenVerses({
+    required PrayerPreferences preferences,
+  }) async {
+    if (!isSupported) return;
+    await cancelLockScreenVerses();
+    if (!preferences.lockScreenVerseEnabled) {
+      return;
+    }
+
+    final now = DateTime.now();
+    var slotId = 7000;
+    const maxHourlySlots = 12; // Next 12 waking hours
+    var scheduledCount = 0;
+
+    // Start from the upcoming round hour
+    final nextHour = DateTime(now.year, now.month, now.day, now.hour + 1, 0);
+
+    for (int i = 0; i < 24; i++) {
+      final scheduledTime = nextHour.add(Duration(hours: i));
+      final hourOfDay = scheduledTime.hour;
+      final isWakingHour = hourOfDay >= 7 && hourOfDay <= 23;
+
+      if (isWakingHour &&
+          scheduledTime.isAfter(now.add(const Duration(seconds: 30)))) {
+        final item = getLockScreenItemForIndex(
+          slotId,
+          contentType: preferences.lockScreenContentType,
+        );
+
+        await _scheduleSingleLockScreenVerseNotification(
+          id: slotId++,
+          item: item,
+          scheduledTime: scheduledTime,
+        );
+        scheduledCount++;
+
+        if (scheduledCount >= maxHourlySlots) break;
+      }
+    }
+  }
+
+  Future<void> _scheduleSingleLockScreenVerseNotification({
+    required int id,
+    required LockScreenItem item,
+    required DateTime scheduledTime,
+  }) async {
+    final bigTextStyle = BigTextStyleInformation(
+      item.notificationBody,
+      contentTitle: item.notificationTitle,
+      summaryText: item.type == LockScreenItemType.quran
+          ? 'ذكرني • آية وتدبر على شاشة القفل'
+          : 'ذكرني • حديث نبوي على شاشة القفل',
+    );
+
+    final androidDetails = AndroidNotificationDetails(
+      'lock_screen_verses_v1',
+      'آية أو حديث كل ساعة (شاشة القفل)',
+      channelDescription:
+          'إظهار آية قرآنية كريمة أو حديث نبوي شريف كل ساعة على شاشة القفل للتأمل والتدبر',
+      importance: Importance.high,
+      priority: Priority.high,
+      icon: 'ic_stat_zekrni',
+      sound: const RawResourceAndroidNotificationSound(_appNotificationRawSound),
+      playSound: true,
+      enableVibration: true,
+      color: const Color(0xFF0D9488),
+      category: AndroidNotificationCategory.reminder,
+      visibility: NotificationVisibility.public,
+      ticker: item.notificationTitle,
+      styleInformation: bigTextStyle,
+      actions: const [
+        AndroidNotificationAction(
+          'open_lock_screen',
+          '📖 فتح في التطبيق',
+          showsUserInterface: true,
+        ),
+      ],
+    );
+
+    const iosDetails = DarwinNotificationDetails(
+      sound: _appNotificationIosSound,
+      presentAlert: true,
+      presentBadge: true,
+      presentSound: true,
+      interruptionLevel: InterruptionLevel.active,
+    );
+
+    await _plugin.zonedSchedule(
+      id: id,
+      title: item.notificationTitle,
+      body: item.notificationBody,
+      scheduledDate: tz.TZDateTime.from(scheduledTime, tz.local),
+      notificationDetails: NotificationDetails(
+        android: androidDetails,
+        iOS: iosDetails,
+      ),
+      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      payload: item.payload,
+    );
+  }
+
+  Future<void> cancelLockScreenVerses() async {
+    if (!isSupported) return;
+    try {
+      for (int id = 7000; id < 7025; id++) {
+        await _plugin.cancel(id: id);
+      }
+    } catch (_) {}
+  }
+
+  /// Immediate test notification for Lock Screen Ayah / Hadith
+  Future<void> showTestLockScreenNotification({
+    LockScreenItem? item,
+    String contentType = 'both',
+  }) async {
+    if (!isSupported) return;
+    await requestPermissions();
+
+    final testItem = item ?? getRandomLockScreenItem(contentType: contentType);
+    final bigTextStyle = BigTextStyleInformation(
+      testItem.notificationBody,
+      contentTitle: testItem.notificationTitle,
+      summaryText: testItem.type == LockScreenItemType.quran
+          ? 'ذكرني • تجربة آية على شاشة القفل'
+          : 'ذكرني • تجربة حديث على شاشة القفل',
+    );
+
+    final androidDetails = AndroidNotificationDetails(
+      'lock_screen_verses_v1',
+      'آية أو حديث كل ساعة (شاشة القفل)',
+      channelDescription:
+          'إظهار آية قرآنية كريمة أو حديث نبوي شريف كل ساعة على شاشة القفل للتأمل والتدبر',
+      importance: Importance.max,
+      priority: Priority.max,
+      icon: 'ic_stat_zekrni',
+      sound: const RawResourceAndroidNotificationSound(_appNotificationRawSound),
+      playSound: true,
+      enableVibration: true,
+      color: const Color(0xFF0D9488),
+      category: AndroidNotificationCategory.reminder,
+      visibility: NotificationVisibility.public,
+      ticker: testItem.notificationTitle,
+      styleInformation: bigTextStyle,
+      actions: const [
+        AndroidNotificationAction(
+          'open_lock_screen',
+          '📖 فتح في التطبيق',
+          showsUserInterface: true,
+        ),
+      ],
+    );
+
+    await _plugin.show(
+      id: 6999,
+      title: testItem.notificationTitle,
+      body: testItem.notificationBody,
+      notificationDetails: NotificationDetails(
+        android: androidDetails,
+        iOS: const DarwinNotificationDetails(
+          presentAlert: true,
+          presentBadge: true,
+          presentSound: true,
+          sound: _appNotificationIosSound,
+        ),
+      ),
+      payload: testItem.payload,
     );
   }
 
