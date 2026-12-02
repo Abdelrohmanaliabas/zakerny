@@ -21,6 +21,32 @@ class LockScreenItem {
     this.hadithId,
   });
 
+  String get referenceText {
+    if (type == LockScreenItemType.quran) {
+      return 'سورة $surahName • آية $ayahNumber';
+    } else {
+      return source;
+    }
+  }
+
+  String get lockHeader {
+    if (type == LockScreenItemType.quran) {
+      return 'سورة $surahName $surahId:$ayahNumber';
+    } else {
+      return source;
+    }
+  }
+
+  Map<String, dynamic> toNativeJson() => {
+    'type': type == LockScreenItemType.quran ? 'quran' : 'hadith',
+    'title': title,
+    'text': text,
+    'source': source,
+    if (surahName != null) 'surahName': surahName,
+    if (surahId != null) 'surahId': surahId,
+    if (ayahNumber != null) 'ayahNumber': ayahNumber,
+  };
+
   String get notificationTitle {
     if (type == LockScreenItemType.quran) {
       return '📖 آية وتدبر • سورة $surahName [$ayahNumber]';

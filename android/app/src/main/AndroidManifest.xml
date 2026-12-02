@@ -13,6 +13,8 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+    <uses-permission android:name="android.permission.SET_WALLPAPER"/>
+    <uses-permission android:name="android.permission.SET_WALLPAPER_HINTS"/>
 
     <application
         android:label="ذكرني"
@@ -109,6 +111,29 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="adhan_overlay" />
         </service>
+        <!-- Lock Screen Ayah & Prayer Times Live Wallpaper Service -->
+        <service
+            android:name=".LockScreenWallpaperService"
+            android:exported="true"
+            android:label="@string/lock_wallpaper_title"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.wallpaper"
+                android:resource="@xml/lock_screen_wallpaper" />
+        </service>
+        <!-- Hourly Lock Screen Wallpaper Auto-Update Receiver -->
+        <receiver
+            android:name=".LockScreenWallpaperReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.zakerny.app.ACTION_UPDATE_LOCK_WALLPAPER" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

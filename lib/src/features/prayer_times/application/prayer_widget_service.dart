@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -68,6 +69,20 @@ class PrayerWidgetService {
       final dhikrIndex = currentNow.day % defaultDhikrReminders.length;
       final dailyDhikr = defaultDhikrReminders[dhikrIndex];
 
+      final scheduleEntries = <Map<String, dynamic>>[
+        ...day.prayers.map((p) => {
+          'key': p.key,
+          'name': p.name,
+          'ts': p.time.millisecondsSinceEpoch,
+        }),
+        if (tomorrow != null)
+          ...tomorrow.prayers.map((p) => {
+            'key': p.key,
+            'name': p.name,
+            'ts': p.time.millisecondsSinceEpoch,
+          }),
+      ];
+
       final data = <String, String>{
         'city': preferences.city,
         'next_prayer_name': nextPrayer.name,
@@ -88,6 +103,7 @@ class PrayerWidgetService {
         'daily_dhikr_title': dailyDhikr.title,
         'daily_dhikr_text': dailyDhikr.text,
         'daily_dhikr_virtue': dailyDhikr.virtue,
+        'prayer_schedule_json': jsonEncode(scheduleEntries),
       };
 
       await _channel.invokeMethod('updateWidget', data);

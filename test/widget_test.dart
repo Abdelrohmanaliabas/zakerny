@@ -16,7 +16,9 @@ import 'package:zakerny/src/features/prayer_times/domain/adhan_voice.dart';
 import 'package:zakerny/src/features/dhikr_reminders/domain/dhikr_reminder_item.dart';
 import 'package:zakerny/src/features/prayer_times/overlay/adhan_overlay_widget.dart';
 import 'package:zakerny/src/features/prayer_times/presentation/in_app_adhan_dialog.dart';
+import 'package:zakerny/src/features/lock_screen/application/lock_screen_wallpaper_service.dart';
 import 'package:zakerny/src/features/lock_screen/data/lock_screen_items.dart';
+import 'package:zakerny/src/features/lock_screen/domain/lock_screen_config.dart';
 import 'package:zakerny/src/core/location/city_detector.dart';
 import 'package:zakerny/src/core/widgets/zekrni_header.dart';
 
@@ -477,6 +479,8 @@ void main() {
       expect(verse.ayahNumber, isNotNull);
       expect(verse.ayahNumber! > 0, isTrue);
       expect(verse.text.isNotEmpty, isTrue);
+      expect(verse.lockHeader.contains(verse.surahName!), isTrue);
+      expect(verse.lockHeader.contains('${verse.surahId}:${verse.ayahNumber}'), isTrue);
       expect(verse.notificationTitle.contains(verse.surahName!), isTrue);
       expect(verse.notificationTitle.contains(verse.ayahNumber.toString()), isTrue);
       expect(verse.notificationBody.contains(verse.text), isTrue);
@@ -487,6 +491,7 @@ void main() {
       expect(hadith.type, LockScreenItemType.hadith);
       expect(hadith.text.isNotEmpty, isTrue);
       expect(hadith.source.isNotEmpty, isTrue);
+      expect(hadith.lockHeader, hadith.source);
       expect(hadith.notificationTitle.contains(hadith.source), isTrue);
       expect(hadith.notificationBody.contains(hadith.text), isTrue);
       expect(hadith.payload.startsWith('lockscreen:hadith:'), isTrue);
@@ -502,6 +507,38 @@ void main() {
 
     final hadithItem = getLockScreenItemForIndex(0, contentType: 'hadith');
     expect(hadithItem.type, LockScreenItemType.hadith);
+  });
+
+  test('LockScreenConfig serializes and deserializes properly and resolves items', () {
+    const defaults = LockScreenConfig();
+    expect(defaults.bgMode, 'preset');
+    expect(defaults.showPrayerTimes, isTrue);
+    expect(defaults.verticalOffsetRatio, 0.27);
+
+    final modified = defaults.copyWith(
+      bgMode: 'custom',
+      customImagePath: '/tmp/custom.jpg',
+      contentType: 'quran',
+      layoutStyle: 'xiaomi_top_right',
+      showPrayerTimes: false,
+      verticalOffsetRatio: 0.35,
+      fontScale: 1.15,
+      autoStaticEnabled: true,
+    );
+    final restored = LockScreenConfig.fromJsonString(modified.toJsonString());
+    expect(restored.bgMode, 'custom');
+    expect(restored.customImagePath, '/tmp/custom.jpg');
+    expect(restored.contentType, 'quran');
+    expect(restored.layoutStyle, 'xiaomi_top_right');
+    expect(restored.showPrayerTimes, isFalse);
+    expect(restored.verticalOffsetRatio, 0.35);
+    expect(restored.fontScale, 1.15);
+    expect(restored.autoStaticEnabled, isTrue);
+
+    final quranPool = LockScreenWallpaperService.buildItemPool('quran');
+    expect(quranPool.every((e) => e.type == LockScreenItemType.quran), isTrue);
+    final resolved = LockScreenWallpaperService.resolveCurrentItem(restored);
+    expect(resolved.type, LockScreenItemType.quran);
   });
 }
 

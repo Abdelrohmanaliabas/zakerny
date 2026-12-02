@@ -898,6 +898,7 @@ class NotificationService extends ChangeNotifier {
   /// Hourly Lock Screen Quranic Ayah / Hadith Notifications (آية أو حديث كل ساعة على شاشة القفل)
   Future<void> scheduleHourlyLockScreenVerses({
     required PrayerPreferences preferences,
+    bool showImmediate = true,
   }) async {
     if (!isSupported) return;
     await cancelLockScreenVerses();
@@ -906,11 +907,22 @@ class NotificationService extends ChangeNotifier {
     }
 
     final now = DateTime.now();
-    var slotId = 7000;
+    var slotId = 7001;
     const maxHourlySlots = 12; // Next 12 waking hours
     var scheduledCount = 0;
 
-    // Start from the upcoming round hour
+    // 1. Immediately post a verse so it appears on the lock screen right away
+    if (showImmediate) {
+      final immediateItem = getRandomLockScreenItem(
+        contentType: preferences.lockScreenContentType,
+      );
+      await _showImmediateLockScreenVerseNotification(
+        id: 7000,
+        item: immediateItem,
+      );
+    }
+
+    // 2. Schedule upcoming round hours
     final nextHour = DateTime(now.year, now.month, now.day, now.hour + 1, 0);
 
     for (int i = 0; i < 24; i++) {
@@ -937,6 +949,60 @@ class NotificationService extends ChangeNotifier {
     }
   }
 
+  Future<void> _showImmediateLockScreenVerseNotification({
+    required int id,
+    required LockScreenItem item,
+  }) async {
+    final bigTextStyle = BigTextStyleInformation(
+      item.notificationBody,
+      contentTitle: item.notificationTitle,
+      summaryText: item.type == LockScreenItemType.quran
+          ? 'ذكرني • آية وتدبر على شاشة القفل'
+          : 'ذكرني • حديث نبوي على شاشة القفل',
+    );
+
+    final androidDetails = AndroidNotificationDetails(
+      'lock_screen_verses_v2',
+      'آية أو حديث كل ساعة (شاشة القفل)',
+      channelDescription:
+          'إظهار آية قرآنية كريمة أو حديث نبوي شريف كل ساعة على شاشة القفل للتأمل والتدبر',
+      importance: Importance.max,
+      priority: Priority.max,
+      icon: 'ic_stat_zekrni',
+      sound: const RawResourceAndroidNotificationSound(_appNotificationRawSound),
+      playSound: true,
+      enableVibration: true,
+      color: const Color(0xFF0D9488),
+      category: AndroidNotificationCategory.reminder,
+      visibility: NotificationVisibility.public,
+      ticker: item.notificationTitle,
+      styleInformation: bigTextStyle,
+      actions: const [
+        AndroidNotificationAction(
+          'open_lock_screen',
+          '📖 فتح في التطبيق',
+          showsUserInterface: true,
+        ),
+      ],
+    );
+
+    await _plugin.show(
+      id: id,
+      title: item.notificationTitle,
+      body: item.notificationBody,
+      notificationDetails: NotificationDetails(
+        android: androidDetails,
+        iOS: const DarwinNotificationDetails(
+          presentAlert: true,
+          presentBadge: true,
+          presentSound: true,
+          sound: _appNotificationIosSound,
+        ),
+      ),
+      payload: item.payload,
+    );
+  }
+
   Future<void> _scheduleSingleLockScreenVerseNotification({
     required int id,
     required LockScreenItem item,
@@ -951,12 +1017,12 @@ class NotificationService extends ChangeNotifier {
     );
 
     final androidDetails = AndroidNotificationDetails(
-      'lock_screen_verses_v1',
+      'lock_screen_verses_v2',
       'آية أو حديث كل ساعة (شاشة القفل)',
       channelDescription:
           'إظهار آية قرآنية كريمة أو حديث نبوي شريف كل ساعة على شاشة القفل للتأمل والتدبر',
-      importance: Importance.high,
-      priority: Priority.high,
+      importance: Importance.max,
+      priority: Priority.max,
       icon: 'ic_stat_zekrni',
       sound: const RawResourceAndroidNotificationSound(_appNotificationRawSound),
       playSound: true,
@@ -1024,7 +1090,7 @@ class NotificationService extends ChangeNotifier {
     );
 
     final androidDetails = AndroidNotificationDetails(
-      'lock_screen_verses_v1',
+      'lock_screen_verses_v2',
       'آية أو حديث كل ساعة (شاشة القفل)',
       channelDescription:
           'إظهار آية قرآنية كريمة أو حديث نبوي شريف كل ساعة على شاشة القفل للتأمل والتدبر',

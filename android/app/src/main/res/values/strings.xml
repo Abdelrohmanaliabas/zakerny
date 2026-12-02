@@ -3,4 +3,6 @@
     <string name="app_name">ذكرني</string>
     <string name="widget_prayer_title">ذكرني • مواقيت الصلاة</string>
     <string name="widget_prayer_description">عرض مواقيت الصلاة اليومية والصلاة القادمة مباشرة على الشاشة الرئيسية</string>
+    <string name="lock_wallpaper_title">ذكرني • شاشة القفل بالآيات والمواقيت</string>
+    <string name="lock_wallpaper_description">عرض آية قرآنية أو حديث شريف كل ساعة مع مواقيت الصلاة القادمة مباشرة على شاشة القفل</string>
 </resources>

@@ -12,6 +12,7 @@ import 'src/app.dart';
 import 'src/core/notifications/notification_service.dart';
 import 'src/core/storage/app_local_store.dart';
 import 'src/features/dhikr_reminders/application/voice_dhikr_service.dart';
+import 'src/features/lock_screen/application/lock_screen_wallpaper_service.dart';
 import 'src/features/prayer_times/application/prayer_controller.dart';
 import 'src/features/prayer_times/data/prayer_repository.dart';
 import 'src/features/prayer_times/overlay/adhan_overlay_widget.dart';
@@ -111,7 +112,14 @@ Future<void> _scheduleStartupPrayerNotifications(
   try {
     final controller = PrayerController(PrayerRepository(store), notifications);
     await controller.autoSyncLocationIfPermitted();
-    await controller.reschedule(controller.loadPreferences());
+    final prefs = controller.loadPreferences();
+    await controller.reschedule(prefs);
+    final lockService = LockScreenWallpaperService(store);
+    final lockConfig = lockService.loadConfig();
+    await lockService.saveConfig(
+      lockConfig,
+      refreshStaticNow: lockConfig.autoStaticEnabled,
+    );
   } catch (_) {
     // Notification permissions can be denied; app startup should continue.
   }

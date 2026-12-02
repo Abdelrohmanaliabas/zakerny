@@ -45,6 +45,8 @@ import '../../features/lectures/application/lecture_service.dart';
 import '../../features/lectures/application/lectures_controller.dart';
 import '../../features/lectures/data/lecture_repository.dart';
 import '../../features/lectures/presentation/lectures_screen.dart';
+import '../../features/lock_screen/application/lock_screen_wallpaper_service.dart';
+import '../../features/lock_screen/presentation/lock_screen_setup_screen.dart';
 import '../notifications/notification_service.dart';
 import '../storage/app_local_store.dart';
 import 'app_feature.dart';
@@ -193,6 +195,13 @@ List<AppFeature> buildFeatureRegistry({
         GoRoute(
           path: '/lessons',
           builder: (context, state) => LecturesScreen(controller: lectures),
+        ),
+        GoRoute(
+          path: '/lock-screen',
+          builder: (context, state) => LockScreenSetupScreen(
+            prayer: prayer,
+            wallpaperService: LockScreenWallpaperService(store),
+          ),
         ),
       ],
     ),

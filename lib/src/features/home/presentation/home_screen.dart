@@ -110,6 +110,13 @@ class _HomeScreenState extends State<HomeScreen> {
                         isDark: isDark,
                         onTap: () => context.push('/prayer-clock'),
                       ),
+                      const SizedBox(height: 12),
+
+                      // بطاقة شاشة القفل بالآيات والمواقيت
+                      _LockScreenVerseBannerCard(
+                        isDark: isDark,
+                        onTap: () => context.push('/lock-screen'),
+                      ),
                       const SizedBox(height: 22),
 
                       // 2. شريط الأقسام السريعة (من أجلك)
@@ -2056,6 +2063,115 @@ class _QuickHomeTasbeeh extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// بطاقة شاشة القفل بالآيات والمواقيت على الشاشة الرئيسية
+class _LockScreenVerseBannerCard extends StatelessWidget {
+  const _LockScreenVerseBannerCard({
+    required this.onTap,
+    required this.isDark,
+  });
+
+  final VoidCallback onTap;
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: isDark
+                ? const [Color(0xFF0E2924), Color(0xFF0A1D19)]
+                : const [Color(0xFFEAF7F5), Color(0xFFF6FCFB)],
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+          ),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: const Color(0xFF0D9488).withValues(alpha: isDark ? 0.55 : 0.4),
+            width: 1.2,
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF0D9488), Color(0xFF0F766E)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: const Icon(
+                Icons.screen_lock_portrait_rounded,
+                color: Colors.white,
+                size: 25,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'آية ومواقيت الصلاة على شاشة القفل',
+                          style: TextStyle(
+                            fontFamily: 'Cairo',
+                            fontWeight: FontWeight.w900,
+                            fontSize: 13.5,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0D9488).withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Text(
+                          'تخصيص وتفعيل',
+                          style: TextStyle(
+                            fontFamily: 'Cairo',
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF0D9488),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'اضغط هنا لتفعيل عرض الآية والعدّاد المباشر للصلوات على شاشة القفل كل ساعة',
+                    style: TextStyle(
+                      fontFamily: 'Cairo',
+                      fontSize: 11.5,
+                      color: isDark ? Colors.white70 : const Color(0xFF33574E),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 6),
+            const Icon(
+              Icons.chevron_left_rounded,
+              color: Color(0xFF0D9488),
+            ),
+          ],
+        ),
       ),
     );
   }
