@@ -72,7 +72,7 @@ import WidgetKit
             pendingRoute = route
             if let controller = window?.rootViewController as? FlutterViewController {
                 let channel = FlutterMethodChannel(name: widgetChannelName, binaryMessenger: controller.binaryMessenger)
-                channel.invokeMethod("onDeepLink", route)
+                channel.invokeMethod("onDeepLink", arguments: route)
             }
         }
     }
