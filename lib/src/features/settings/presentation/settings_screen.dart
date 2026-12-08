@@ -1119,44 +1119,46 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 14),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF0D9488).withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: const Color(0xFF0D9488).withValues(alpha: 0.35),
+                    if (!kIsWeb && Platform.isAndroid) ...[
+                      const SizedBox(height: 14),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0D9488).withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: const Color(0xFF0D9488).withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const Text(
+                              'عرض الآية ومواقيت الصلاة على شاشة القفل مباشرة (بدون كارت إشعار)',
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                            ),
+                            const SizedBox(height: 4),
+                            const Text(
+                              'صمّم شاشة القفل الخاصة بك بخلفية حية أو متجددة كل ساعة، لعرض الآية بخط أبيض أنيق وبجانبها مواقيت الصلاة والعدّاد المباشر تحت الساعة تماماً.',
+                              style: TextStyle(fontSize: 11.5),
+                            ),
+                            const SizedBox(height: 10),
+                            FilledButton.icon(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: const Color(0xFF0D9488),
+                                foregroundColor: Colors.white,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              onPressed: () => context.push('/lock-screen'),
+                              icon: const Icon(Icons.auto_awesome, size: 18),
+                              label: const Text('تخصيص وتفعيل شاشة القفل الآن ✨'),
+                            ),
+                          ],
                         ),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const Text(
-                            'عرض الآية ومواقيت الصلاة على شاشة القفل مباشرة (بدون كارت إشعار)',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                          ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            'صمّم شاشة القفل الخاصة بك بخلفية حية أو متجددة كل ساعة، لعرض الآية بخط أبيض أنيق وبجانبها مواقيت الصلاة والعدّاد المباشر تحت الساعة تماماً.',
-                            style: TextStyle(fontSize: 11.5),
-                          ),
-                          const SizedBox(height: 10),
-                          FilledButton.icon(
-                            style: FilledButton.styleFrom(
-                              backgroundColor: const Color(0xFF0D9488),
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            onPressed: () => context.push('/lock-screen'),
-                            icon: const Icon(Icons.auto_awesome, size: 18),
-                            label: const Text('تخصيص وتفعيل شاشة القفل الآن ✨'),
-                          ),
-                        ],
-                      ),
-                    ),
+                    ],
                     const SizedBox(height: 10),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.end,

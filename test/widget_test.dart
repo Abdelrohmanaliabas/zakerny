@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:zakerny/src/app.dart';
 import 'package:zakerny/src/core/notifications/notification_service.dart';
 import 'package:zakerny/src/core/storage/app_local_store.dart';
 import 'package:zakerny/src/features/adhkar/data/adhkar_repository.dart';
@@ -539,6 +541,25 @@ void main() {
     expect(quranPool.every((e) => e.type == LockScreenItemType.quran), isTrue);
     final resolved = LockScreenWallpaperService.resolveCurrentItem(restored);
     expect(resolved.type, LockScreenItemType.quran);
+  });
+
+  testWidgets('ZekrniApp boots HomeScreen cleanly without throwing', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await initializeDateFormatting('ar', null);
+    final store = SharedPrefsAppLocalStore();
+    await store.init();
+    final notifications = NotificationService();
+
+    await tester.pumpWidget(
+      ZekrniApp(store: store, notifications: notifications),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(ZekrniApp), findsOneWidget);
   });
 }
 

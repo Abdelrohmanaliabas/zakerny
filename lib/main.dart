@@ -31,22 +31,7 @@ void overlayMain() {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // 1. Initialize background audio service for recitations, ruqyah, and tawashih
-  if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
-    try {
-      await JustAudioBackground.init(
-        androidNotificationChannelId: 'com.zakerny.app.channel.audio',
-        androidNotificationChannelName: 'تلاوات القرآن الكريم والأدعية',
-        androidNotificationOngoing: false,
-        androidNotificationIcon: 'drawable/ic_stat_zekrni',
-        androidShowNotificationBadge: true,
-        androidStopForegroundOnPause: true,
-        notificationColor: const Color(0xFF0D9488),
-      );
-    } catch (_) {}
-  }
-
-  // 2. Parallel lightweight initialization of local storage & Arabic date formatting (~15-25ms)
+  // 1. Parallel lightweight initialization of local storage & Arabic date formatting (~15-25ms)
   final store = SharedPrefsAppLocalStore();
   await Future.wait([
     store.init(),
@@ -55,10 +40,10 @@ Future<void> main() async {
 
   final notifications = NotificationService();
 
-  // 3. Launch UI immediately
+  // 2. Launch UI immediately so launch never stalls on background plugins
   runApp(ZekrniApp(store: store, notifications: notifications));
 
-  // 4. Initialize background services asynchronously without blocking the UI
+  // 3. Initialize background services asynchronously without blocking the UI
   _initBackgroundServices(store, notifications);
 }
 
@@ -72,6 +57,21 @@ void _initBackgroundServices(
       tz_data.initializeTimeZones();
       await _configureLocalTimezone();
     } catch (_) {}
+
+    // B. Background audio service for recitations, ruqyah, and tawashih
+    if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
+      try {
+        await JustAudioBackground.init(
+          androidNotificationChannelId: 'com.zakerny.app.channel.audio',
+          androidNotificationChannelName: 'تلاوات القرآن الكريم والأدعية',
+          androidNotificationOngoing: false,
+          androidNotificationIcon: 'drawable/ic_stat_zekrni',
+          androidShowNotificationBadge: true,
+          androidStopForegroundOnPause: true,
+          notificationColor: const Color(0xFF0D9488),
+        );
+      } catch (_) {}
+    }
 
     // C. Voice Dhikr Service
     try {

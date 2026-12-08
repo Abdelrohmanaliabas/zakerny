@@ -21,7 +21,7 @@ class PrayerWidgetService {
     PrayerDay? tomorrow,
     DateTime? now,
   }) async {
-    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return;
+    if (kIsWeb || !Platform.isAndroid) return;
 
     try {
       final currentNow = now ?? DateTime.now();
@@ -146,7 +146,7 @@ class PrayerWidgetService {
 
   /// Retrieves initial route if the app was launched from the widget
   static Future<String?> getInitialRoute() async {
-    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return null;
+    if (kIsWeb || !Platform.isAndroid) return null;
     try {
       final route = await _channel.invokeMethod<String>('getInitialRoute');
       return route;
@@ -157,7 +157,7 @@ class PrayerWidgetService {
 
   /// Sets up listener for incoming widget clicks while app is open or in background
   static void listenForDeepLinks(void Function(String route) onRoute) {
-    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return;
+    if (kIsWeb || !Platform.isAndroid) return;
     _channel.setMethodCallHandler((call) async {
       if (call.method == 'onDeepLink' && call.arguments is String) {
         onRoute(call.arguments as String);

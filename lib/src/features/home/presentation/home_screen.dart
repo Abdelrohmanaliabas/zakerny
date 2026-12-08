@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -112,11 +114,13 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       const SizedBox(height: 12),
 
-                      // بطاقة شاشة القفل بالآيات والمواقيت
-                      _LockScreenVerseBannerCard(
-                        isDark: isDark,
-                        onTap: () => context.push('/lock-screen'),
-                      ),
+                      // بطاقة شاشة القفل بالآيات والمواقيت (أندرويد فقط)
+                      if (!kIsWeb && Platform.isAndroid) ...[
+                        _LockScreenVerseBannerCard(
+                          isDark: isDark,
+                          onTap: () => context.push('/lock-screen'),
+                        ),
+                      ],
                       const SizedBox(height: 22),
 
                       // 2. شريط الأقسام السريعة (من أجلك)

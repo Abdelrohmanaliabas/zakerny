@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'fatimid_decorations.dart';
@@ -230,12 +233,13 @@ class ZekrniHeader extends StatelessWidget {
           }
         },
         itemBuilder: (context) => [
-          _buildPopupItem(
-            value: '/lock-screen',
-            icon: Icons.screen_lock_portrait_rounded,
-            title: 'آيات ومواقيت شاشة القفل',
-            color: const Color(0xFF0D9488),
-          ),
+          if (!kIsWeb && Platform.isAndroid)
+            _buildPopupItem(
+              value: '/lock-screen',
+              icon: Icons.screen_lock_portrait_rounded,
+              title: 'آيات ومواقيت شاشة القفل',
+              color: const Color(0xFF0D9488),
+            ),
           _buildPopupItem(
             value: '/settings',
             icon: Icons.settings_rounded,
