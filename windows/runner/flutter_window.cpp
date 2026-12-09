@@ -1,6 +1,7 @@
 #include "flutter_window.h"
 
 #include <flutter/standard_method_codec.h>
+#include <mmsystem.h>
 
 #include <optional>
 #include <string>
@@ -184,7 +185,23 @@ void FlutterWindow::SetupDesktopChannel() {
           }
           ShowTrayBalloon(Utf8ToWide(title), Utf8ToWide(body), payload, silent);
           result->Success(flutter::EncodableValue(true));
+        } else if (method == "playBackgroundAudio") {
+          std::string path;
+          if (args) {
+            if (auto it = args->find(flutter::EncodableValue("path"));
+                it != args->end()) {
+              if (const auto* s = std::get_if<std::string>(&it->second)) {
+                path = *s;
+              }
+            }
+          }
+          const bool ok = PlayBackgroundAudio(Utf8ToWide(path));
+          result->Success(flutter::EncodableValue(ok));
+        } else if (method == "stopBackgroundAudio") {
+          StopBackgroundAudio();
+          result->Success(flutter::EncodableValue(true));
         } else if (method == "exitApp") {
+          StopBackgroundAudio();
           force_quit_ = true;
           RemoveTrayIcon();
           if (HWND hwnd = GetHandle()) {
@@ -380,6 +397,36 @@ bool FlutterWindow::IsAutoStartEnabled() const {
   return query_res == ERROR_SUCCESS && (type == REG_SZ || type == REG_EXPAND_SZ);
 }
 
+bool FlutterWindow::PlayBackgroundAudio(const std::wstring& file_path) {
+  if (file_path.empty()) {
+    return false;
+  }
+  HWND hwnd = GetHandle();
+  ::mciSendStringW(L"stop zakerny_bg_audio", nullptr, 0, nullptr);
+  ::mciSendStringW(L"close zakerny_bg_audio", nullptr, 0, nullptr);
+
+  const std::wstring open_cmd =
+      L"open \"" + file_path + L"\" type mpegvideo alias zakerny_bg_audio";
+  if (::mciSendStringW(open_cmd.c_str(), nullptr, 0, nullptr) != 0) {
+    return false;
+  }
+  ::mciSendStringW(L"setaudio zakerny_bg_audio volume to 1000", nullptr, 0,
+                   nullptr);
+  const std::wstring play_cmd =
+      hwnd != nullptr ? L"play zakerny_bg_audio notify"
+                      : L"play zakerny_bg_audio";
+  if (::mciSendStringW(play_cmd.c_str(), nullptr, 0, hwnd) != 0) {
+    ::mciSendStringW(L"close zakerny_bg_audio", nullptr, 0, nullptr);
+    return false;
+  }
+  return true;
+}
+
+void FlutterWindow::StopBackgroundAudio() {
+  ::mciSendStringW(L"stop zakerny_bg_audio", nullptr, 0, nullptr);
+  ::mciSendStringW(L"close zakerny_bg_audio", nullptr, 0, nullptr);
+}
+
 void FlutterWindow::SendTrayActionToDart(const std::string& action,
                                          const std::string& payload) {
   if (!desktop_channel_) {
@@ -468,6 +515,13 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
           break;
       }
       break;
+
+    case MM_MCINOTIFY:
+      if (wparam == MCI_NOTIFY_SUCCESSFUL) {
+        ::mciSendStringW(L"close zakerny_bg_audio", nullptr, 0, nullptr);
+        SendTrayActionToDart("audio_finished");
+      }
+      return 0;
 
     case WM_FONTCHANGE:
       if (flutter_controller_) {

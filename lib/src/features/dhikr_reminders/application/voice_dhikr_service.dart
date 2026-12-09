@@ -34,6 +34,20 @@ class VoiceDhikrService {
       final active = state.playing &&
           state.processingState != ProcessingState.completed &&
           state.processingState != ProcessingState.idle;
+      if (!kIsWeb && Platform.isWindows) {
+        // On Windows, native MCI handles background Dhikr playback too, so only
+        // clear when just_audio was actually playing and reached genuine end.
+        final duration = _player.duration ?? Duration.zero;
+        final position = _player.position;
+        if (state.processingState == ProcessingState.completed &&
+            duration > Duration.zero &&
+            position > Duration.zero) {
+          isPlaying.value = false;
+          currentlyPlayingId.value = null;
+          _player.stop();
+        }
+        return;
+      }
       isPlaying.value = active;
       if (!active && state.processingState == ProcessingState.completed) {
         currentlyPlayingId.value = null;
@@ -116,6 +130,17 @@ class VoiceDhikrService {
 
     try {
       currentlyPlayingId.value = item.id;
+      if (!kIsWeb && Platform.isWindows) {
+        isPlaying.value = true;
+        await DesktopBackgroundService.instance.playWindowsAssetAudio(
+          asset,
+          id: 'dhikr_${item.id}',
+          title: item.title,
+          artist: 'ذكرني • التذكير الصوتي',
+          album: 'الأذكار والتسابيح',
+        );
+        return;
+      }
       await _player.stop();
       await AudioAssetUtils.playAssetAudio(
         _player,
@@ -130,6 +155,7 @@ class VoiceDhikrService {
         debugPrint('خطأ أثناء تشغيل صوت الذكر: $e');
       }
       currentlyPlayingId.value = null;
+      isPlaying.value = false;
     }
   }
 
@@ -156,11 +182,22 @@ class VoiceDhikrService {
     await playDhikr(pick);
   }
 
+  /// Called when native Windows MCI playback completes naturally.
+  void markExternalPlaybackFinished() {
+    currentlyPlayingId.value = null;
+    isPlaying.value = false;
+  }
+
   /// إيقاف الصوت الحالي فوراً
   Future<void> stop() async {
     try {
       await _player.stop();
     } catch (_) {}
+    if (!kIsWeb && Platform.isWindows) {
+      try {
+        await DesktopBackgroundService.instance.stopBackgroundAudioOnly();
+      } catch (_) {}
+    }
     currentlyPlayingId.value = null;
     isPlaying.value = false;
   }

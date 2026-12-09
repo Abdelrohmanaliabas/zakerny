@@ -88,18 +88,24 @@ class DesktopBackgroundService {
             if (payload.isNotEmpty) {
               _notifications?.routeFromPayload(payload);
             }
+          case 'audio_finished':
+            activeAdhanAlert.value = null;
+            VoiceDhikrService.instance.markExternalPlaybackFinished();
         }
       }
     });
 
     _playerStateSub = _adhanPlayer.playerStateStream.listen((state) {
-      final completed = state.processingState == ProcessingState.completed;
-      final stopped = !state.playing && state.processingState == ProcessingState.idle;
-      if (completed || stopped) {
+      final duration = _adhanPlayer.duration ?? Duration.zero;
+      final position = _adhanPlayer.position;
+      // Guard against just_audio_windows emitting completed(4) when 0 == 0 on load
+      final genuinelyCompleted =
+          state.processingState == ProcessingState.completed &&
+          duration > Duration.zero &&
+          position > Duration.zero;
+      if (genuinelyCompleted) {
         activeAdhanAlert.value = null;
-        if (completed) {
-          _adhanPlayer.stop();
-        }
+        _adhanPlayer.stop();
       }
     });
 
@@ -303,6 +309,50 @@ class DesktopBackgroundService {
     }
   }
 
+  /// Plays an audio asset via native Win32 MCI first, with just_audio fallback.
+  Future<void> playWindowsAssetAudio(
+    String assetPath, {
+    required String id,
+    required String title,
+    required String artist,
+    required String album,
+  }) async {
+    if (!isWindowsDesktop) return;
+    bool startedNative = false;
+    try {
+      final filePath = await AudioAssetUtils.getPlayableFilePath(assetPath);
+      startedNative =
+          await _channel.invokeMethod<bool>('playBackgroundAudio', {
+            'path': filePath,
+          }) ??
+          false;
+    } catch (e) {
+      debugPrint('Native Windows audio playback failed: $e');
+    }
+
+    if (!startedNative) {
+      try {
+        await _adhanPlayer.stop();
+        await _adhanPlayer.setVolume(1.0);
+        unawaited(
+          AudioAssetUtils.playAssetAudio(
+            _adhanPlayer,
+            assetPath,
+            id: id,
+            title: title,
+            artist: artist,
+            album: album,
+          ).catchError((Object e) {
+            debugPrint('Fallback just_audio playback failed: $e');
+            activeAdhanAlert.value = null;
+          }),
+        );
+      } catch (e) {
+        debugPrint('Desktop fallback audio setup failed: $e');
+      }
+    }
+  }
+
   Future<void> _triggerAdhan(
     PrayerMoment prayer,
     PrayerPreferences prefs, {
@@ -320,21 +370,6 @@ class DesktopBackgroundService {
       voiceName: voice.name,
       timeLabel: formattedTime,
     );
-
-    try {
-      await _adhanPlayer.stop();
-      await AudioAssetUtils.playAssetAudio(
-        _adhanPlayer,
-        voice.assetPath,
-        id: 'desktop_adhan_${prayer.key}',
-        title: 'أذان ${prayer.name}',
-        artist: voice.name,
-        album: prefs.city,
-      );
-    } catch (e) {
-      debugPrint('Desktop Adhan audio playback failed: $e');
-      activeAdhanAlert.value = null;
-    }
 
     await _notifications?.showWindowsNotification(
       id: 9001,
@@ -355,6 +390,14 @@ class DesktopBackgroundService {
           arguments: 'open_prayer',
         ),
       ],
+    );
+
+    await playWindowsAssetAudio(
+      voice.assetPath,
+      id: 'desktop_adhan_${prayer.key}',
+      title: 'أذان ${prayer.name}',
+      artist: voice.name,
+      album: prefs.city,
     );
   }
 
@@ -422,12 +465,20 @@ class DesktopBackgroundService {
     }
   }
 
-  /// Stops any currently playing Adhan or Dhikr voice audio.
-  Future<void> stopAllAudio() async {
+  /// Stops native Windows MCI / fallback player without recursing into VoiceDhikrService.
+  Future<void> stopBackgroundAudioOnly() async {
+    try {
+      await _channel.invokeMethod('stopBackgroundAudio');
+    } catch (_) {}
     try {
       await _adhanPlayer.stop();
     } catch (_) {}
     activeAdhanAlert.value = null;
+  }
+
+  /// Stops any currently playing Adhan or Dhikr voice audio.
+  Future<void> stopAllAudio() async {
+    await stopBackgroundAudioOnly();
     await VoiceDhikrService.instance.stop();
   }
 

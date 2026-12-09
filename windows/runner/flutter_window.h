@@ -40,6 +40,8 @@ class FlutterWindow : public Win32Window {
                        bool silent);
   bool SetAutoStartEnabled(bool enabled);
   bool IsAutoStartEnabled() const;
+  bool PlayBackgroundAudio(const std::wstring& file_path);
+  void StopBackgroundAudio();
   void SendTrayActionToDart(const std::string& action,
                             const std::string& payload = "");
 

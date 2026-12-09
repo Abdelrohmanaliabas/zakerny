@@ -62,9 +62,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     };
 
     _audioPlayer.playerStateStream.listen((state) {
+      final duration = _audioPlayer.duration ?? Duration.zero;
+      final position = _audioPlayer.position;
       if (mounted &&
           !state.playing &&
-          state.processingState == ProcessingState.completed) {
+          state.processingState == ProcessingState.completed &&
+          duration > Duration.zero &&
+          position > Duration.zero) {
         setState(() => _playingVoiceId = null);
       }
     });
