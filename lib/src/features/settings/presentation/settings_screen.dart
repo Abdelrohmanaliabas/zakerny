@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/desktop/desktop_background_service.dart';
 import '../../../core/storage/app_local_store.dart';
 import '../../../core/utils/audio_asset_utils.dart';
 import '../../../core/widgets/fatimid_decorations.dart';
@@ -202,6 +203,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _testAdhanNotification() async {
     try {
+      if (!kIsWeb && Platform.isWindows) {
+        await DesktopBackgroundService.instance
+            .testAdhanPlaybackAndNotification(_prefs);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'تم تشغيل الأذان التجريبي وإرسال تنبيه سطح المكتب بصوت ${_prefs.selectedVoice.name}',
+              ),
+              backgroundColor: const Color(0xFF0D9488),
+            ),
+          );
+        }
+        return;
+      }
       await widget.prayer.notifications.showTestAdhanNotification(
         prayerName: 'الظهر',
         city: _prefs.city,
@@ -1119,6 +1135,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'تكرار إظهار الآية أو الحديث:',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [15, 30, 60, 120].map((mins) {
+                        final label = mins == 60
+                            ? 'كل ساعة'
+                            : mins == 120
+                            ? 'كل ساعتين'
+                            : 'كل $mins دقيقة';
+                        return ChoiceChip(
+                          label: Text(label),
+                          selected: _prefs.lockScreenIntervalMinutes == mins,
+                          onSelected: (selected) {
+                            if (selected) {
+                              setState(() {
+                                _prefs = _prefs.copyWith(
+                                  lockScreenIntervalMinutes: mins,
+                                );
+                              });
+                              _save(_prefs);
+                            }
+                          },
+                        );
+                      }).toList(),
+                    ),
                     if (!kIsWeb && Platform.isAndroid) ...[
                       const SizedBox(height: 14),
                       Container(
@@ -1188,6 +1235,126 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
           ),
+
+          if (!kIsWeb && Platform.isWindows) ...[
+            const SizedBox(height: 20),
+            Text(
+              'التشغيل في الخلفية لسطح المكتب (Windows)',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 10),
+            Card(
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+                side: BorderSide(
+                  color: _prefs.windowsMinimizeToTray
+                      ? const Color(0xFF0D9488)
+                      : colorScheme.outlineVariant,
+                  width: _prefs.windowsMinimizeToTray ? 1.5 : 1,
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      secondary: Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0D9488).withValues(alpha: 0.15),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.desktop_windows_rounded,
+                          color: Color(0xFF0D9488),
+                        ),
+                      ),
+                      title: const Text(
+                        'الاستمرار في الخلفية عند إغلاق النافذة',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      subtitle: const Text(
+                        'عند الضغط على زر الإغلاق (X)، يختفي التطبيق في شريط المهام الجانبي (System Tray) ليواصل الأذان والذكر الصوتي وإظهار الآيات تلقائياً.',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                      value: _prefs.windowsMinimizeToTray,
+                      onChanged: (val) {
+                        setState(() {
+                          _prefs = _prefs.copyWith(windowsMinimizeToTray: val);
+                        });
+                        _save(_prefs);
+                      },
+                    ),
+                    const Divider(height: 16),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      secondary: Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFD4AF37).withValues(alpha: 0.15),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.power_settings_new_rounded,
+                          color: Color(0xFFD4AF37),
+                        ),
+                      ),
+                      title: const Text(
+                        'التشغيل التلقائي في الخلفية مع ويندوز',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      subtitle: const Text(
+                        'تشغيل التطبيق صامتاً في شريط النظام فور تشغيل الكمبيوتر دون فتح النافذة، ليعمل الأذان والتذكير دائماً.',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                      value: _prefs.windowsAutoStartEnabled,
+                      onChanged: (val) async {
+                        setState(() {
+                          _prefs = _prefs.copyWith(
+                            windowsAutoStartEnabled: val,
+                          );
+                        });
+                        await DesktopBackgroundService.instance
+                            .setAutoStartEnabled(val);
+                        await _save(_prefs);
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFF0D9488),
+                            foregroundColor: Colors.white,
+                          ),
+                          onPressed: _testAdhanNotification,
+                          icon: const Icon(Icons.mosque_rounded, size: 18),
+                          label: const Text('تجربة الأذان الآن', style: TextStyle(fontSize: 12)),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () => DesktopBackgroundService.instance
+                              .showPeriodicVerseNotificationNow(),
+                          icon: const Icon(Icons.menu_book_rounded, size: 18),
+                          label: const Text('تجربة إشعار آية الآن', style: TextStyle(fontSize: 12)),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () => DesktopBackgroundService.instance
+                              .stopAllAudio(),
+                          icon: const Icon(Icons.volume_off_rounded, size: 18),
+                          label: const Text('إيقاف الصوت الحالي', style: TextStyle(fontSize: 12)),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
 
           const SizedBox(height: 20),
           Text(

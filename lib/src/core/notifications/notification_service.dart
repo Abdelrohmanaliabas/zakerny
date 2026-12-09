@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:hijri/hijri_calendar.dart';
 import 'package:intl/intl.dart';
@@ -57,9 +58,17 @@ class NotificationService extends ChangeNotifier {
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
+  static const MethodChannel _desktopChannel = MethodChannel(
+    'com.zakerny.app/windows_desktop',
+  );
   String? _pendingRoute;
+  VoidCallback? onStopAudioRequested;
+  bool _windowsInitialized = false;
 
-  bool get isSupported => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+  bool get isSupported =>
+      !kIsWeb && (Platform.isAndroid || Platform.isIOS || Platform.isWindows);
+
+  bool get _isMobileSupported => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
   String? takePendingRoute() {
     final route = _pendingRoute;
@@ -76,13 +85,25 @@ class NotificationService extends ChangeNotifier {
         requestBadgePermission: true,
         requestSoundPermission: true,
       );
-      await _plugin.initialize(
-        settings: const InitializationSettings(android: android, iOS: ios),
+      const windows = WindowsInitializationSettings(
+        appName: 'ذكرني',
+        appUserModelId: 'Com.Zakerny.DesktopApp',
+        guid: 'e688d36d-4d39-44f4-9fb6-81bc25db7ec8',
+      );
+      final initialized = await _plugin.initialize(
+        settings: const InitializationSettings(
+          android: android,
+          iOS: ios,
+          windows: windows,
+        ),
         onDidReceiveNotificationResponse: (response) {
           _handleNotificationResponse(response);
         },
         onDidReceiveBackgroundNotificationResponse: notificationTapBackground,
       );
+      if (Platform.isWindows) {
+        _windowsInitialized = initialized ?? false;
+      }
 
       final launchDetails = await _plugin.getNotificationAppLaunchDetails();
       if (launchDetails?.didNotificationLaunchApp == true) {
@@ -119,7 +140,8 @@ class NotificationService extends ChangeNotifier {
   }
 
   void _handleNotificationResponse(NotificationResponse response) async {
-    if (response.actionId == 'stop_adhan') {
+    if (response.actionId == 'stop_adhan' || response.payload == 'stop_adhan') {
+      onStopAudioRequested?.call();
       try {
         if (response.id != null) {
           await _plugin.cancel(id: response.id!);
@@ -150,21 +172,84 @@ class NotificationService extends ChangeNotifier {
       } catch (_) {}
       return;
     }
+    if (!kIsWeb && Platform.isWindows) {
+      try {
+        await _desktopChannel.invokeMethod('restoreWindow');
+      } catch (_) {}
+    }
     final payload = response.payload;
     if (payload != null) {
-      if (payload.startsWith('adhan:') || payload.startsWith('reminder:')) {
-        _setPendingRoute('/prayers');
-      } else if (payload.startsWith('dhikr:')) {
-        _setPendingRoute('/adhkar');
-      } else if (payload.startsWith('fasting:')) {
-        _setPendingRoute('/occasions');
-      } else if (payload.startsWith('lockscreen:quran')) {
-        _setPendingRoute('/quran');
-      } else if (payload.startsWith('lockscreen:hadith')) {
-        _setPendingRoute('/hadith');
-      } else {
-        _setPendingRoute(payload);
-      }
+      routeFromPayload(payload);
+    }
+  }
+
+  /// Resolves a notification payload string into an app route.
+  void routeFromPayload(String payload) {
+    if (payload.startsWith('adhan:') ||
+        payload.startsWith('reminder:') ||
+        payload == 'open_prayer') {
+      _setPendingRoute('/prayers');
+    } else if (payload.startsWith('dhikr:') || payload == 'open_adhkar') {
+      _setPendingRoute('/adhkar');
+    } else if (payload.startsWith('fasting:') || payload == 'open_fasting') {
+      _setPendingRoute('/occasions');
+    } else if (payload.startsWith('lockscreen:quran')) {
+      _setPendingRoute('/quran');
+    } else if (payload.startsWith('lockscreen:hadith')) {
+      _setPendingRoute('/hadith');
+    } else if (payload.startsWith('/')) {
+      _setPendingRoute(payload);
+    }
+  }
+
+  /// Displays a Windows toast notification with automatic fallback to tray balloon.
+  Future<void> showWindowsNotification({
+    required int id,
+    required String title,
+    required String body,
+    String? payload,
+    bool silent = false,
+    bool isAlarm = false,
+    List<WindowsAction> actions = const [],
+  }) async {
+    if (kIsWeb || !Platform.isWindows) return;
+    bool shownViaToast = false;
+    if (_windowsInitialized) {
+      try {
+        final winDetails = WindowsNotificationDetails(
+          audio: silent
+              ? WindowsNotificationAudio.silent()
+              : WindowsNotificationAudio.preset(
+                  sound: isAlarm
+                      ? WindowsNotificationSound.alarm1
+                      : WindowsNotificationSound.reminder,
+                ),
+          duration: isAlarm
+              ? WindowsNotificationDuration.long
+              : WindowsNotificationDuration.short,
+          scenario: isAlarm ? WindowsNotificationScenario.alarm : null,
+          actions: actions,
+        );
+        await _plugin.show(
+          id: id,
+          title: title,
+          body: body,
+          notificationDetails: NotificationDetails(windows: winDetails),
+          payload: payload,
+        );
+        shownViaToast = true;
+      } catch (_) {}
+    }
+
+    if (!shownViaToast) {
+      try {
+        await _desktopChannel.invokeMethod('showBalloonNotification', {
+          'title': title,
+          'body': body,
+          'payload': payload ?? '',
+          'silent': silent,
+        });
+      } catch (_) {}
     }
   }
 
@@ -495,7 +580,7 @@ class NotificationService extends ChangeNotifier {
     required List<PrayerDay> days,
     required PrayerPreferences preferences,
   }) async {
-    if (!isSupported) return;
+    if (!_isMobileSupported) return;
     await requestPermissions();
     await cancelAllPrayerNotifications();
 
@@ -554,6 +639,30 @@ class NotificationService extends ChangeNotifier {
 
     final activeVoice = voice ?? supportedAdhanVoices.first;
     final nowTime = DateFormat('hh:mm a', 'ar').format(DateTime.now());
+
+    if (Platform.isWindows) {
+      await showWindowsNotification(
+        id: 999,
+        title: '🕌 حان موعد أذان $prayerName ($nowTime)',
+        body:
+            'الله أكبر • تجربة أذان صلاة $prayerName بتوقيت $city (${activeVoice.name})',
+        payload: 'adhan:test:$prayerName',
+        silent: false,
+        isAlarm: true,
+        actions: const [
+          WindowsAction(
+            content: '🔇 إيقاف الأذان',
+            arguments: 'stop_adhan',
+            buttonStyle: WindowsButtonStyle.critical,
+          ),
+          WindowsAction(
+            content: '🕌 فتح التطبيق',
+            arguments: 'open_prayer',
+          ),
+        ],
+      );
+      return;
+    }
 
     if (showOverlay) {
       try {
@@ -636,6 +745,23 @@ class NotificationService extends ChangeNotifier {
     await requestPermissions();
 
     final reminder = item ?? defaultDhikrReminders.first;
+
+    if (Platform.isWindows) {
+      await showWindowsNotification(
+        id: 4999,
+        title: reminder.title,
+        body: '${reminder.text}\n${reminder.virtue}',
+        payload: 'dhikr:${reminder.id}',
+        silent: false,
+        actions: const [
+          WindowsAction(
+            content: '✨ فتح الأذكار',
+            arguments: 'open_adhkar',
+          ),
+        ],
+      );
+      return;
+    }
     final rawSoundName = reminder.rawSoundName;
     final playDhikrSound = rawSoundName != null && rawSoundName.isNotEmpty;
     final notificationSoundName = playDhikrSound
@@ -845,6 +971,22 @@ class NotificationService extends ChangeNotifier {
     const title = '🌙 تذكير: صيام غداً الإثنين سُنّة نبوية';
     const body =
         '«تُعرض الأعمال يوم الإثنين والخميس، فأحب أن يُعرض عملي وأنا صائم» • لا تنسَ تبييت نية الصيام تقرباً إلى الله تعالى.';
+
+    if (Platform.isWindows) {
+      await showWindowsNotification(
+        id: 5999,
+        title: title,
+        body: body,
+        payload: 'fasting:test',
+        actions: const [
+          WindowsAction(
+            content: '🌙 فتح التطبيق',
+            arguments: 'open_fasting',
+          ),
+        ],
+      );
+      return;
+    }
 
     const bigTextStyle = BigTextStyleInformation(
       body,
@@ -1081,6 +1223,22 @@ class NotificationService extends ChangeNotifier {
     await requestPermissions();
 
     final testItem = item ?? getRandomLockScreenItem(contentType: contentType);
+
+    if (Platform.isWindows) {
+      await showWindowsNotification(
+        id: 6999,
+        title: testItem.notificationTitle,
+        body: testItem.notificationBody,
+        payload: testItem.payload,
+        actions: const [
+          WindowsAction(
+            content: '📖 فتح في التطبيق',
+            arguments: 'open_lock_screen',
+          ),
+        ],
+      );
+      return;
+    }
     final bigTextStyle = BigTextStyleInformation(
       testItem.notificationBody,
       contentTitle: testItem.notificationTitle,

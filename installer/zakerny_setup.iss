@@ -1,7 +1,7 @@
 ; Inno Setup Script for Zakerny (ذكرني)
 #define MyAppName "ذكرني"
 #define MyAppEnglishName "Zakerny"
-#define MyAppVersion "1.0.2"
+#define MyAppVersion "1.0.3"
 #define MyAppPublisher "Zakerny"
 #define MyAppExeName "zakerny.exe"
 
@@ -10,10 +10,12 @@ AppId={{E688D36D-4D39-44F4-9FB6-81BC25DB7EC8}
 AppName={#MyAppName} ({#MyAppEnglishName})
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
+AppMutex=Local\ZakernyDesktopSingleInstanceMutex
+CloseApplications=yes
 DefaultDirName={autopf}\Zakerny
 DefaultGroupName=ذكرني
 OutputDir=..\release
-OutputBaseFilename=Zakerny_Windows_Setup_v1.0.2
+OutputBaseFilename=Zakerny_Windows_Setup_v1.0.3
 SetupIconFile=..\windows\runner\resources\app_icon.ico
 Compression=lzma2/ultra64
 SolidCompression=yes
@@ -27,6 +29,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+Name: "autostart"; Description: "تشغيل ذكرني في الخلفية تلقائياً عند بدء ويندوز (للأذان والأذكار)"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
 Source: "..\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -35,6 +38,9 @@ Source: "..\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignore
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\{#MyAppExeName}"
 Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon; IconFilename: "{app}\{#MyAppExeName}"
+
+[Registry]
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Zakerny"; ValueData: """{app}\{#MyAppExeName}"" --minimized"; Tasks: autostart; Flags: uninsdeletevalue
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent

@@ -1,5 +1,6 @@
 import 'package:geolocator/geolocator.dart';
 
+import '../../../core/desktop/desktop_background_service.dart';
 import '../../../core/location/city_detector.dart';
 import '../../../core/notifications/notification_service.dart';
 import '../../dhikr_reminders/application/voice_dhikr_service.dart';
@@ -25,6 +26,7 @@ class PrayerController {
   Future<PrayerPreferences> save(PrayerPreferences prefs) async {
     await repository.savePreferences(prefs);
     VoiceDhikrService.instance.updatePreferences(prefs);
+    await DesktopBackgroundService.instance.updatePreferences(prefs);
     await _reschedule(prefs);
     return prefs;
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/recitations/presentation/widgets/recitation_player_bar.dart';
+import '../desktop/desktop_background_service.dart';
 import '../ui/app_fullscreen_state.dart';
 import '../widgets/fatimid_decorations.dart';
 import '../widgets/islamic_background.dart';
@@ -58,6 +59,7 @@ class AppShell extends StatelessWidget {
                         Expanded(
                           child: Column(
                             children: [
+                              const _DesktopAdhanAlertBanner(),
                               Expanded(child: child),
                               Center(
                                 child: ConstrainedBox(
@@ -638,6 +640,80 @@ class _DesktopSidebar extends StatelessWidget {
           const SizedBox(height: 8),
         ],
       ),
+    );
+  }
+}
+
+class _DesktopAdhanAlertBanner extends StatelessWidget {
+  const _DesktopAdhanAlertBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<DesktopAdhanAlert?>(
+      valueListenable: DesktopBackgroundService.instance.activeAdhanAlert,
+      builder: (context, alert, _) {
+        if (alert == null) return const SizedBox.shrink();
+        return Container(
+          margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF0D9488), Color(0xFF065F46)],
+            ),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: FatimidColors.goldPrimary.withValues(alpha: 0.7),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.2),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.mosque_rounded, color: Colors.white, size: 22),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'حان الآن موعد أذان ${alert.prayerName} (${alert.timeLabel})',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                    Text(
+                      'بتوقيت ${alert.city} • ${alert.voiceName}',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.85),
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: Colors.redAccent.shade200,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: () =>
+                    DesktopBackgroundService.instance.stopAllAudio(),
+                icon: const Icon(Icons.volume_off_rounded, size: 18),
+                label: const Text('إيقاف الأذان'),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

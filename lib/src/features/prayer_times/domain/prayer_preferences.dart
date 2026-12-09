@@ -35,6 +35,9 @@ class PrayerPreferences {
     this.fastingReminderEnabled = true,
     this.lockScreenVerseEnabled = true,
     this.lockScreenContentType = 'both',
+    this.lockScreenIntervalMinutes = 30,
+    this.windowsMinimizeToTray = true,
+    this.windowsAutoStartEnabled = true,
   });
 
   factory PrayerPreferences.defaults() => const PrayerPreferences(
@@ -62,6 +65,9 @@ class PrayerPreferences {
     fastingReminderEnabled: true,
     lockScreenVerseEnabled: true,
     lockScreenContentType: 'both',
+    lockScreenIntervalMinutes: 30,
+    windowsMinimizeToTray: true,
+    windowsAutoStartEnabled: true,
   );
 
   final String city;
@@ -82,6 +88,9 @@ class PrayerPreferences {
   final bool fastingReminderEnabled;
   final bool lockScreenVerseEnabled;
   final String lockScreenContentType;
+  final int lockScreenIntervalMinutes;
+  final bool windowsMinimizeToTray;
+  final bool windowsAutoStartEnabled;
 
   AdhanVoice get selectedVoice => getAdhanVoiceById(adhanVoice);
 
@@ -104,6 +113,9 @@ class PrayerPreferences {
     bool? fastingReminderEnabled,
     bool? lockScreenVerseEnabled,
     String? lockScreenContentType,
+    int? lockScreenIntervalMinutes,
+    bool? windowsMinimizeToTray,
+    bool? windowsAutoStartEnabled,
   }) {
     return PrayerPreferences(
       city: city ?? this.city,
@@ -124,6 +136,12 @@ class PrayerPreferences {
       fastingReminderEnabled: fastingReminderEnabled ?? this.fastingReminderEnabled,
       lockScreenVerseEnabled: lockScreenVerseEnabled ?? this.lockScreenVerseEnabled,
       lockScreenContentType: lockScreenContentType ?? this.lockScreenContentType,
+      lockScreenIntervalMinutes:
+          lockScreenIntervalMinutes ?? this.lockScreenIntervalMinutes,
+      windowsMinimizeToTray:
+          windowsMinimizeToTray ?? this.windowsMinimizeToTray,
+      windowsAutoStartEnabled:
+          windowsAutoStartEnabled ?? this.windowsAutoStartEnabled,
     );
   }
 
@@ -167,6 +185,15 @@ class PrayerPreferences {
           json['lockScreenVerseEnabled'] as bool? ?? defaults.lockScreenVerseEnabled,
       lockScreenContentType:
           json['lockScreenContentType'] as String? ?? defaults.lockScreenContentType,
+      lockScreenIntervalMinutes:
+          json['lockScreenIntervalMinutes'] as int? ??
+          defaults.lockScreenIntervalMinutes,
+      windowsMinimizeToTray:
+          json['windowsMinimizeToTray'] as bool? ??
+          defaults.windowsMinimizeToTray,
+      windowsAutoStartEnabled:
+          json['windowsAutoStartEnabled'] as bool? ??
+          defaults.windowsAutoStartEnabled,
     );
   }
 
@@ -189,5 +216,8 @@ class PrayerPreferences {
     'fastingReminderEnabled': fastingReminderEnabled,
     'lockScreenVerseEnabled': lockScreenVerseEnabled,
     'lockScreenContentType': lockScreenContentType,
+    'lockScreenIntervalMinutes': lockScreenIntervalMinutes,
+    'windowsMinimizeToTray': windowsMinimizeToTray,
+    'windowsAutoStartEnabled': windowsAutoStartEnabled,
   };
 }

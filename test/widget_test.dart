@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -143,8 +145,7 @@ void main() {
 
   test('notification service initializes safely on desktop platforms', () async {
     final service = NotificationService();
-    // On Windows test environment, isSupported is false
-    expect(service.isSupported, isFalse);
+    expect(service.isSupported, Platform.isWindows);
     // These should complete without throwing any exception
     await service.initialize();
     await service.requestPermissions();
@@ -560,6 +561,23 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.byType(ZekrniApp), findsOneWidget);
+  });
+
+  test('PrayerPreferences persists Windows background and verse interval settings', () {
+    final defaults = PrayerPreferences.defaults();
+    expect(defaults.lockScreenIntervalMinutes, 30);
+    expect(defaults.windowsMinimizeToTray, isTrue);
+    expect(defaults.windowsAutoStartEnabled, isTrue);
+
+    final modified = defaults.copyWith(
+      lockScreenIntervalMinutes: 15,
+      windowsMinimizeToTray: false,
+      windowsAutoStartEnabled: false,
+    );
+    final restored = PrayerPreferences.fromJson(modified.toJson());
+    expect(restored.lockScreenIntervalMinutes, 15);
+    expect(restored.windowsMinimizeToTray, isFalse);
+    expect(restored.windowsAutoStartEnabled, isFalse);
   });
 }
 

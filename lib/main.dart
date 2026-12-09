@@ -9,6 +9,7 @@ import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'src/app.dart';
+import 'src/core/desktop/desktop_background_service.dart';
 import 'src/core/notifications/notification_service.dart';
 import 'src/core/storage/app_local_store.dart';
 import 'src/features/dhikr_reminders/application/voice_dhikr_service.dart';
@@ -78,9 +79,10 @@ void _initBackgroundServices(
       VoiceDhikrService.instance.init(store);
     } catch (_) {}
 
-    // D. Local notifications & startup prayer notifications
+    // D. Local notifications, desktop background runner, & startup prayer notifications
     try {
       await notifications.initialize();
+      await DesktopBackgroundService.instance.init(store, notifications);
       await _scheduleStartupPrayerNotifications(store, notifications);
     } catch (_) {}
   });

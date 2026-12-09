@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 
+import '../../../core/desktop/desktop_background_service.dart';
 import '../../../core/storage/app_local_store.dart';
 import '../../../core/utils/audio_asset_utils.dart';
 import '../../prayer_times/data/prayer_repository.dart';
@@ -91,7 +92,7 @@ class VoiceDhikrService {
     final item = activeItems[_lastIndex];
     await playDhikr(item);
 
-    // إظهار ويدجت التذكير الإسلامي العائم فوق التطبيقات إذا كان الإذن متاحاً
+    // إظهار ويدجت التذكير الإسلامي العائم أو إشعار سطح المكتب الصامت مع الصوت
     try {
       if (!kIsWeb && Platform.isAndroid) {
         final granted = await AdhanOverlayManager.isPermissionGranted();
@@ -102,6 +103,8 @@ class VoiceDhikrService {
             virtue: item.virtue,
           );
         }
+      } else if (!kIsWeb && Platform.isWindows) {
+        await DesktopBackgroundService.instance.showDhikrBanner(item);
       }
     } catch (_) {}
   }
