@@ -32,11 +32,14 @@ void overlayMain() {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // 1. Parallel lightweight initialization of local storage & Arabic date formatting (~15-25ms)
+  // 1. Initialize local storage, Arabic date formatting, and background audio before runApp
+  // so AudioPlayer instances never observe an uninitialized JustAudioPlatform.
   final store = SharedPrefsAppLocalStore();
   await Future.wait([
     store.init(),
     initializeDateFormatting('ar', null).catchError((_) {}),
+    if (!kIsWeb && (Platform.isAndroid || Platform.isIOS))
+      _initJustAudioBackground(),
   ]);
 
   final notifications = NotificationService();
@@ -46,6 +49,20 @@ Future<void> main() async {
 
   // 3. Initialize background services asynchronously without blocking the UI
   _initBackgroundServices(store, notifications);
+}
+
+Future<void> _initJustAudioBackground() async {
+  try {
+    await JustAudioBackground.init(
+      androidNotificationChannelId: 'com.zakerny.app.channel.audio',
+      androidNotificationChannelName: 'تلاوات القرآن الكريم والأدعية',
+      androidNotificationOngoing: false,
+      androidNotificationIcon: 'drawable/ic_stat_zekrni',
+      androidShowNotificationBadge: true,
+      androidStopForegroundOnPause: true,
+      notificationColor: const Color(0xFF0D9488),
+    ).timeout(const Duration(seconds: 4));
+  } catch (_) {}
 }
 
 void _initBackgroundServices(
@@ -59,27 +76,12 @@ void _initBackgroundServices(
       await _configureLocalTimezone();
     } catch (_) {}
 
-    // B. Background audio service for recitations, ruqyah, and tawashih
-    if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
-      try {
-        await JustAudioBackground.init(
-          androidNotificationChannelId: 'com.zakerny.app.channel.audio',
-          androidNotificationChannelName: 'تلاوات القرآن الكريم والأدعية',
-          androidNotificationOngoing: false,
-          androidNotificationIcon: 'drawable/ic_stat_zekrni',
-          androidShowNotificationBadge: true,
-          androidStopForegroundOnPause: true,
-          notificationColor: const Color(0xFF0D9488),
-        );
-      } catch (_) {}
-    }
-
-    // C. Voice Dhikr Service
+    // B. Voice Dhikr Service
     try {
       VoiceDhikrService.instance.init(store);
     } catch (_) {}
 
-    // D. Local notifications, desktop background runner, & startup prayer notifications
+    // C. Local notifications, desktop background runner, & startup prayer notifications
     try {
       await notifications.initialize();
       await DesktopBackgroundService.instance.init(store, notifications);
