@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -17,18 +18,63 @@ class RecitationService {
 
   static final AudioPlayer _sharedPlayer = AudioPlayer();
   static AudioPlayer get sharedPlayer => _sharedPlayer;
-  static bool _listenerInitialized = false;
+  static AudioPlayer? _listenedPlayer;
+  static StreamSubscription<PlayerState>? _playerSubscription;
 
   final Dio _dio;
   final AudioPlayer _player;
 
   static final ValueNotifier<ActiveRecitation?> _activeRecitationNotifier =
       ValueNotifier<ActiveRecitation?>(null);
+  static final ValueNotifier<bool> _autoPlayNextNotifier =
+      ValueNotifier<bool>(true);
+  static final ValueNotifier<bool> _hasNextNotifier =
+      ValueNotifier<bool>(false);
+  static final ValueNotifier<bool> _hasPreviousNotifier =
+      ValueNotifier<bool>(false);
 
-  static void resetActive() => _activeRecitationNotifier.value = null;
+  static Future<void> Function()? _onNextTrack;
+  static Future<void> Function()? _onPreviousTrack;
+  static ProcessingState? _lastProcessingState;
+  static bool _isAdvancingQueue = false;
+  static int _playbackGeneration = 0;
+
+  static void resetActive() {
+    _playbackGeneration++;
+    _activeRecitationNotifier.value = null;
+    _clearQueueNavigation();
+  }
+
+  static void _clearQueueNavigation() {
+    _onNextTrack = null;
+    _onPreviousTrack = null;
+    _hasNextNotifier.value = false;
+    _hasPreviousNotifier.value = false;
+  }
+
+  static void _setQueueNavigation({
+    Future<void> Function()? onNext,
+    Future<void> Function()? onPrevious,
+  }) {
+    _onNextTrack = onNext;
+    _onPreviousTrack = onPrevious;
+    _hasNextNotifier.value = onNext != null;
+    _hasPreviousNotifier.value = onPrevious != null;
+  }
 
   ValueListenable<ActiveRecitation?> get activeRecitationNotifier =>
       _activeRecitationNotifier;
+
+  ValueListenable<bool> get autoPlayNextNotifier => _autoPlayNextNotifier;
+  bool get autoPlayNext => _autoPlayNextNotifier.value;
+  void setAutoPlayNext(bool enabled) => _autoPlayNextNotifier.value = enabled;
+  void toggleAutoPlayNext() =>
+      _autoPlayNextNotifier.value = !_autoPlayNextNotifier.value;
+
+  ValueListenable<bool> get hasNextNotifier => _hasNextNotifier;
+  ValueListenable<bool> get hasPreviousNotifier => _hasPreviousNotifier;
+  bool get hasNext => _hasNextNotifier.value;
+  bool get hasPrevious => _hasPreviousNotifier.value;
 
   ActiveRecitation? get activeRecitation => _activeRecitationNotifier.value;
 
@@ -43,14 +89,74 @@ class RecitationService {
   Duration? get duration => _player.duration;
 
   void _initListener() {
-    if (_listenerInitialized) return;
-    _listenerInitialized = true;
-    _player.playerStateStream.listen((state) {
-      if (state.processingState == ProcessingState.completed) {
-        _activeRecitationNotifier.value = null;
-        _player.stop();
+    if (identical(_listenedPlayer, _player)) return;
+    _listenedPlayer = _player;
+    _playerSubscription?.cancel();
+    _playerSubscription = _player.playerStateStream.listen((state) async {
+      final prevState = _lastProcessingState;
+      _lastProcessingState = state.processingState;
+
+      if (state.processingState == ProcessingState.completed &&
+          prevState != ProcessingState.completed) {
+        if (_activeRecitationNotifier.value == null || _isAdvancingQueue) {
+          return;
+        }
+        await _handleTrackCompleted();
       }
     });
+  }
+
+  Future<void> _handleTrackCompleted() async {
+    final nextCallback = _autoPlayNextNotifier.value ? _onNextTrack : null;
+    if (nextCallback == null) {
+      await stop();
+      return;
+    }
+
+    _isAdvancingQueue = true;
+    final genAtCompletion = _playbackGeneration;
+    try {
+      await _player.stop();
+      if (_playbackGeneration != genAtCompletion ||
+          _activeRecitationNotifier.value == null) {
+        return;
+      }
+      await nextCallback();
+    } catch (_) {
+      if (_playbackGeneration == genAtCompletion) {
+        _activeRecitationNotifier.value = null;
+        _clearQueueNavigation();
+        try {
+          await _player.stop();
+        } catch (_) {}
+      }
+    } finally {
+      _isAdvancingQueue = false;
+    }
+  }
+
+  Future<void> playNext() async {
+    final cb = _onNextTrack;
+    if (cb == null || _isAdvancingQueue) return;
+    _isAdvancingQueue = true;
+    try {
+      await _player.stop();
+      await cb();
+    } finally {
+      _isAdvancingQueue = false;
+    }
+  }
+
+  Future<void> playPrevious() async {
+    final cb = _onPreviousTrack;
+    if (cb == null || _isAdvancingQueue) return;
+    _isAdvancingQueue = true;
+    try {
+      await _player.stop();
+      await cb();
+    } finally {
+      _isAdvancingQueue = false;
+    }
   }
 
   Future<void> playUrls(
@@ -59,7 +165,11 @@ class RecitationService {
     RecitationSurah? surah,
     int? ayahNumber,
     String? customTitle,
+    Future<void> Function()? onNext,
+    Future<void> Function()? onPrevious,
   }) async {
+    final generation = ++_playbackGeneration;
+    _setQueueNavigation(onNext: onNext, onPrevious: onPrevious);
     final defaultSurahName = surah?.name ?? '';
     final formattedSurahName =
         (defaultSurahName.startsWith('سُورَة') || defaultSurahName.startsWith('سورة'))
@@ -98,6 +208,7 @@ class RecitationService {
 
     Object? lastError;
     for (final url in urls) {
+      if (generation != _playbackGeneration) return;
       try {
         final audioSource = AudioSource.uri(
           Uri.parse(url),
@@ -111,9 +222,11 @@ class RecitationService {
           tag: mediaItem,
         );
         await _player.setAudioSource(audioSource);
-        await _player.play();
+        if (generation != _playbackGeneration) return;
+        unawaited(_player.play().catchError((Object _) {}));
         return;
       } catch (error) {
+        if (generation != _playbackGeneration) return;
         if (error.toString().contains('Loading interrupted') ||
             error.toString().contains('abort')) {
           return;
@@ -122,6 +235,7 @@ class RecitationService {
       }
     }
 
+    if (generation != _playbackGeneration) return;
     if (lastError != null &&
         (lastError.toString().contains('Loading interrupted') ||
             lastError.toString().contains('abort'))) {
@@ -129,6 +243,7 @@ class RecitationService {
     }
 
     _activeRecitationNotifier.value = null;
+    _clearQueueNavigation();
     throw lastError ?? Exception('لا يمكن تشغيل التلاوة حالياً، يرجى التأكد من اتصال الإنترنت');
   }
 
@@ -138,6 +253,8 @@ class RecitationService {
     required String surahName,
     required int ayahNumber,
     int? globalNumber,
+    Future<void> Function()? onNext,
+    Future<void> Function()? onPrevious,
   }) async {
     final surahPadded = surahId.toString().padLeft(3, '0');
     final ayahPadded = ayahNumber.toString().padLeft(3, '0');
@@ -216,6 +333,8 @@ class RecitationService {
       reciter: reciter,
       surah: dummySurah,
       ayahNumber: ayahNumber,
+      onNext: onNext,
+      onPrevious: onPrevious,
     );
   }
 
@@ -224,7 +343,11 @@ class RecitationService {
     Reciter? reciter,
     RecitationSurah? surah,
     int? ayahNumber,
+    Future<void> Function()? onNext,
+    Future<void> Function()? onPrevious,
   }) async {
+    final generation = ++_playbackGeneration;
+    _setQueueNavigation(onNext: onNext, onPrevious: onPrevious);
     final defaultSurahName = surah?.name ?? '';
     final formattedSurahName =
         (defaultSurahName.startsWith('سُورَة') || defaultSurahName.startsWith('سورة'))
@@ -262,7 +385,8 @@ class RecitationService {
       tag: mediaItem,
     );
     await _player.setAudioSource(audioSource);
-    await _player.play();
+    if (generation != _playbackGeneration) return;
+    unawaited(_player.play().catchError((Object _) {}));
   }
 
   Future<void> pause() async {
@@ -270,12 +394,14 @@ class RecitationService {
   }
 
   Future<void> resume() async {
-    await _player.play();
+    unawaited(_player.play().catchError((Object _) {}));
   }
 
   Future<void> stop() async {
-    await _player.stop();
+    _playbackGeneration++;
     _activeRecitationNotifier.value = null;
+    _clearQueueNavigation();
+    await _player.stop();
   }
 
   Future<void> seek(Duration position) async {

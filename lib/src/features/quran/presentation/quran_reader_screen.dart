@@ -132,7 +132,19 @@ class _QuranReaderScreenState extends State<QuranReaderScreen>
   }
 
   void _onAudioNotifierChanged() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    final active = widget.recitationsController?.activeRecitation;
+    if (active != null && active.ayahNumber != null) {
+      _selectedSurahId = active.surah.id;
+      _selectedAyahNumber = active.ayahNumber;
+      if (!_displayedSurahs.any((s) => s.id == active.surah.id)) {
+        final match = _allSurahs.where((s) => s.id == active.surah.id).firstOrNull;
+        if (match != null) {
+          _displayedSurahs.add(match);
+        }
+      }
+    }
+    setState(() {});
   }
 
   @override
@@ -688,6 +700,68 @@ class _QuranReaderScreenState extends State<QuranReaderScreen>
     }
   }
 
+  ({Surah surah, Ayah ayah})? _findAdjacentAyah(
+    Surah surah,
+    Ayah ayah, {
+    required int step,
+  }) {
+    final surahIdx = _allSurahs.indexWhere((s) => s.id == surah.id);
+    if (surahIdx == -1) {
+      final localIdx = surah.ayahs.indexWhere((a) => a.number == ayah.number);
+      final targetIdx = localIdx + step;
+      if (targetIdx >= 0 && targetIdx < surah.ayahs.length) {
+        return (surah: surah, ayah: surah.ayahs[targetIdx]);
+      }
+      return null;
+    }
+
+    final ayahIdx = surah.ayahs.indexWhere((a) => a.number == ayah.number);
+    if (ayahIdx == -1) return null;
+
+    final nextAyahIdx = ayahIdx + step;
+    if (nextAyahIdx >= 0 && nextAyahIdx < surah.ayahs.length) {
+      return (surah: surah, ayah: surah.ayahs[nextAyahIdx]);
+    }
+
+    final nextSurahIdx = surahIdx + step;
+    if (nextSurahIdx >= 0 && nextSurahIdx < _allSurahs.length) {
+      final adjacentSurah = _allSurahs[nextSurahIdx];
+      if (adjacentSurah.ayahs.isNotEmpty) {
+        return (
+          surah: adjacentSurah,
+          ayah: step > 0 ? adjacentSurah.ayahs.first : adjacentSurah.ayahs.last,
+        );
+      }
+    }
+    return null;
+  }
+
+  Future<void> _playAyahFromQueue(
+    Reciter reciter,
+    Surah surah,
+    Ayah ayah,
+  ) async {
+    final controller = widget.recitationsController;
+    if (controller == null) return;
+
+    final nextTarget = _findAdjacentAyah(surah, ayah, step: 1);
+    final prevTarget = _findAdjacentAyah(surah, ayah, step: -1);
+
+    await controller.playAyah(
+      reciter: reciter,
+      surahId: surah.id,
+      surahName: surah.name,
+      ayahNumber: ayah.number,
+      globalNumber: ayah.globalNumber,
+      onNext: nextTarget != null
+          ? () => _playAyahFromQueue(reciter, nextTarget.surah, nextTarget.ayah)
+          : null,
+      onPrevious: prevTarget != null
+          ? () => _playAyahFromQueue(reciter, prevTarget.surah, prevTarget.ayah)
+          : null,
+    );
+  }
+
   Future<void> _toggleAyahPlay(Surah surah, Ayah ayah) async {
     final controller = widget.recitationsController;
     if (controller == null) {
@@ -701,12 +775,22 @@ class _QuranReaderScreenState extends State<QuranReaderScreen>
           _availableReciters.firstOrNull ??
           (await controller.loadReciters()).first;
       _selectedReciter = reciter;
+
+      final nextTarget = _findAdjacentAyah(surah, ayah, step: 1);
+      final prevTarget = _findAdjacentAyah(surah, ayah, step: -1);
+
       await controller.togglePlayPauseAyah(
         reciter: reciter,
         surahId: surah.id,
         surahName: surah.name,
         ayahNumber: ayah.number,
         globalNumber: ayah.globalNumber,
+        onNext: nextTarget != null
+            ? () => _playAyahFromQueue(reciter, nextTarget.surah, nextTarget.ayah)
+            : null,
+        onPrevious: prevTarget != null
+            ? () => _playAyahFromQueue(reciter, prevTarget.surah, prevTarget.ayah)
+            : null,
       );
       if (mounted) setState(() {});
     } catch (e) {

@@ -26,15 +26,17 @@ class LecturePlayerBottomSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final service = controller.service;
-    final active = service.activeLecture;
 
-    if (active == null) {
-      return const SizedBox.shrink();
-    }
+    return ValueListenableBuilder(
+      valueListenable: service.activeLectureNotifier,
+      builder: (context, active, _) {
+        if (active == null) {
+          return const SizedBox.shrink();
+        }
 
-    final lecture = active.lecture;
+        final lecture = active.lecture;
 
-    return Container(
+        return Container(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
       decoration: BoxDecoration(
         color: isDark
@@ -296,7 +298,7 @@ class LecturePlayerBottomSheet extends StatelessWidget {
             ),
             const SizedBox(height: 8),
 
-            // Main Controls: Speed, Rewind 10s, Play/Pause, Forward 10s, Sleep Timer
+            // Main Controls: Speed, Previous/Replay 10s, Play/Pause, Forward 10s/Next, Sleep Timer
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
@@ -333,10 +335,23 @@ class LecturePlayerBottomSheet extends StatelessWidget {
                   ),
                 ),
 
+                // Previous Lecture
+                ValueListenableBuilder<bool>(
+                  valueListenable: service.hasPreviousNotifier,
+                  builder: (context, hasPrev, _) => IconButton(
+                    tooltip: 'الدرس السابق',
+                    icon: const Icon(Icons.skip_previous_rounded, size: 28),
+                    color: hasPrev
+                        ? (isDark ? Colors.white : const Color(0xFF1E293B))
+                        : Colors.grey.withValues(alpha: 0.4),
+                    onPressed: hasPrev ? () => service.playPrevious() : null,
+                  ),
+                ),
+
                 // Rewind 10s
                 IconButton(
                   tooltip: 'رجوع 10 ثوانٍ',
-                  icon: const Icon(Icons.replay_10_rounded, size: 32),
+                  icon: const Icon(Icons.replay_10_rounded, size: 28),
                   color: isDark ? Colors.white : const Color(0xFF1E293B),
                   onPressed: () =>
                       service.seekRelative(const Duration(seconds: -10)),
@@ -350,8 +365,8 @@ class LecturePlayerBottomSheet extends StatelessWidget {
                     return GestureDetector(
                       onTap: controller.togglePlayPause,
                       child: Container(
-                        width: 64,
-                        height: 64,
+                        width: 60,
+                        height: 60,
                         decoration: BoxDecoration(
                           gradient: FatimidColors.goldGradient,
                           shape: BoxShape.circle,
@@ -369,7 +384,7 @@ class LecturePlayerBottomSheet extends StatelessWidget {
                             isPlaying
                                 ? Icons.pause_rounded
                                 : Icons.play_arrow_rounded,
-                            size: 38,
+                            size: 36,
                             color: const Color(0xFF261800),
                           ),
                         ),
@@ -381,10 +396,23 @@ class LecturePlayerBottomSheet extends StatelessWidget {
                 // Forward 10s
                 IconButton(
                   tooltip: 'تقديم 10 ثوانٍ',
-                  icon: const Icon(Icons.forward_10_rounded, size: 32),
+                  icon: const Icon(Icons.forward_10_rounded, size: 28),
                   color: isDark ? Colors.white : const Color(0xFF1E293B),
                   onPressed: () =>
                       service.seekRelative(const Duration(seconds: 10)),
+                ),
+
+                // Next Lecture
+                ValueListenableBuilder<bool>(
+                  valueListenable: service.hasNextNotifier,
+                  builder: (context, hasNext, _) => IconButton(
+                    tooltip: 'الدرس التالي',
+                    icon: const Icon(Icons.skip_next_rounded, size: 28),
+                    color: hasNext
+                        ? (isDark ? Colors.white : const Color(0xFF1E293B))
+                        : Colors.grey.withValues(alpha: 0.4),
+                    onPressed: hasNext ? () => service.playNext() : null,
+                  ),
                 ),
 
                 // Sleep Timer Button
@@ -403,7 +431,7 @@ class LecturePlayerBottomSheet extends StatelessWidget {
                             : (isDark
                                 ? const Color(0xFF94A3B8)
                                 : const Color(0xFF64748B)),
-                        size: 24,
+                        size: 22,
                       ),
                       onPressed: () => _showSleepTimerDialog(context),
                     );
@@ -504,9 +532,33 @@ class LecturePlayerBottomSheet extends StatelessWidget {
                 ),
               ],
             ),
+            const SizedBox(height: 12),
+            ValueListenableBuilder<bool>(
+              valueListenable: service.autoPlayNextNotifier,
+              builder: (context, autoPlay, _) => Center(
+                child: ActionChip(
+                  avatar: Icon(
+                    autoPlay
+                        ? Icons.playlist_play_rounded
+                        : Icons.playlist_remove_rounded,
+                    size: 18,
+                    color: autoPlay ? FatimidColors.goldPrimary : Colors.grey,
+                  ),
+                  label: Text(
+                    autoPlay
+                        ? 'تشغيل الدرس التالي تلقائياً: مفعّل'
+                        : 'تشغيل الدرس التالي تلقائياً: متوقف',
+                    style: const TextStyle(fontFamily: 'Cairo', fontSize: 12),
+                  ),
+                  onPressed: service.toggleAutoPlayNext,
+                ),
+              ),
+            ),
           ],
         ),
       ),
+    );
+      },
     );
   }
 

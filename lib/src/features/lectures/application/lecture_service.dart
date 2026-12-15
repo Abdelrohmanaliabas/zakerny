@@ -19,12 +19,53 @@ class LectureService {
 
   final Dio _dio;
   final AudioPlayer _player;
-  static bool _listenerInitialized = false;
+  static AudioPlayer? _listenedPlayer;
+  static StreamSubscription<PlayerState>? _playerSubscription;
+  static bool _recitationBridgeInitialized = false;
 
   static final ValueNotifier<ActiveLecture?> _activeLectureNotifier =
       ValueNotifier<ActiveLecture?>(null);
+  static final ValueNotifier<bool> _autoPlayNextNotifier =
+      ValueNotifier<bool>(true);
+  static final ValueNotifier<bool> _hasNextNotifier =
+      ValueNotifier<bool>(false);
+  static final ValueNotifier<bool> _hasPreviousNotifier =
+      ValueNotifier<bool>(false);
+
+  static Future<void> Function()? _onNextLecture;
+  static Future<void> Function()? _onPreviousLecture;
+  static ProcessingState? _lastProcessingState;
+  static bool _isAdvancingQueue = false;
+  static int _playbackGeneration = 0;
+
+  static void _clearQueueNavigation() {
+    _onNextLecture = null;
+    _onPreviousLecture = null;
+    _hasNextNotifier.value = false;
+    _hasPreviousNotifier.value = false;
+  }
+
+  static void _setQueueNavigation({
+    Future<void> Function()? onNext,
+    Future<void> Function()? onPrevious,
+  }) {
+    _onNextLecture = onNext;
+    _onPreviousLecture = onPrevious;
+    _hasNextNotifier.value = onNext != null;
+    _hasPreviousNotifier.value = onPrevious != null;
+  }
+
   ValueListenable<ActiveLecture?> get activeLectureNotifier =>
       _activeLectureNotifier;
+  ValueListenable<bool> get autoPlayNextNotifier => _autoPlayNextNotifier;
+  ValueListenable<bool> get hasNextNotifier => _hasNextNotifier;
+  ValueListenable<bool> get hasPreviousNotifier => _hasPreviousNotifier;
+  bool get autoPlayNext => _autoPlayNextNotifier.value;
+  bool get hasNext => _hasNextNotifier.value;
+  bool get hasPrevious => _hasPreviousNotifier.value;
+  void setAutoPlayNext(bool enabled) => _autoPlayNextNotifier.value = enabled;
+  void toggleAutoPlayNext() =>
+      _autoPlayNextNotifier.value = !_autoPlayNextNotifier.value;
   ActiveLecture? get activeLecture => _activeLectureNotifier.value;
 
   // Track live download progress: lectureId -> 0.0 .. 1.0
@@ -49,14 +90,85 @@ class LectureService {
   Stream<Duration> get bufferedPositionStream => _player.bufferedPositionStream;
 
   void _initListener() {
-    if (_listenerInitialized) return;
-    _listenerInitialized = true;
-    _player.playerStateStream.listen((state) {
-      if (state.processingState == ProcessingState.completed) {
-        _activeLectureNotifier.value = null;
-        _player.stop();
+    if (!_recitationBridgeInitialized) {
+      _recitationBridgeInitialized = true;
+      RecitationService().activeRecitationNotifier.addListener(() {
+        if (RecitationService().activeRecitation != null &&
+            _activeLectureNotifier.value != null) {
+          _playbackGeneration++;
+          _activeLectureNotifier.value = null;
+          _clearQueueNavigation();
+        }
+      });
+    }
+    if (identical(_listenedPlayer, _player)) return;
+    _listenedPlayer = _player;
+    _playerSubscription?.cancel();
+    _playerSubscription = _player.playerStateStream.listen((state) async {
+      final prevState = _lastProcessingState;
+      _lastProcessingState = state.processingState;
+
+      if (state.processingState == ProcessingState.completed &&
+          prevState != ProcessingState.completed) {
+        if (_activeLectureNotifier.value == null || _isAdvancingQueue) {
+          return;
+        }
+        await _handleLectureCompleted();
       }
     });
+  }
+
+  Future<void> _handleLectureCompleted() async {
+    final nextCallback = _autoPlayNextNotifier.value ? _onNextLecture : null;
+    if (nextCallback == null) {
+      await stop();
+      return;
+    }
+
+    _isAdvancingQueue = true;
+    final genAtCompletion = _playbackGeneration;
+    try {
+      await _player.stop();
+      if (_playbackGeneration != genAtCompletion ||
+          _activeLectureNotifier.value == null) {
+        return;
+      }
+      await nextCallback();
+    } catch (_) {
+      if (_playbackGeneration == genAtCompletion) {
+        _activeLectureNotifier.value = null;
+        _clearQueueNavigation();
+        try {
+          await _player.stop();
+        } catch (_) {}
+      }
+    } finally {
+      _isAdvancingQueue = false;
+    }
+  }
+
+  Future<void> playNext() async {
+    final cb = _onNextLecture;
+    if (cb == null || _isAdvancingQueue) return;
+    _isAdvancingQueue = true;
+    try {
+      await _player.stop();
+      await cb();
+    } finally {
+      _isAdvancingQueue = false;
+    }
+  }
+
+  Future<void> playPrevious() async {
+    final cb = _onPreviousLecture;
+    if (cb == null || _isAdvancingQueue) return;
+    _isAdvancingQueue = true;
+    try {
+      await _player.stop();
+      await cb();
+    } finally {
+      _isAdvancingQueue = false;
+    }
   }
 
   Future<void> playLecture(
@@ -64,7 +176,12 @@ class LectureService {
     bool isDownloaded = false,
     String? localPath,
     Duration? initialPosition,
+    Future<void> Function()? onNext,
+    Future<void> Function()? onPrevious,
   }) async {
+    final generation = ++_playbackGeneration;
+    _setQueueNavigation(onNext: onNext, onPrevious: onPrevious);
+
     // 1. Reset any active Quran recitation to avoid conflicts
     RecitationService.resetActive();
 
@@ -89,17 +206,19 @@ class LectureService {
     if (isDownloaded && localPath != null && await File(localPath).exists()) {
       final source = AudioSource.file(localPath, tag: mediaItem);
       await _player.setAudioSource(source);
+      if (generation != _playbackGeneration) return;
       if (initialPosition != null && initialPosition > Duration.zero) {
         await _player.seek(initialPosition);
       }
       await _player.setSpeed(speedNotifier.value);
-      await _player.play();
+      unawaited(_player.play().catchError((Object _) {}));
       return;
     }
 
     Object? lastError;
     final urls = lecture.allUrls;
     for (final url in urls) {
+      if (generation != _playbackGeneration) return;
       try {
         final source = AudioSource.uri(
           Uri.parse(url),
@@ -113,13 +232,15 @@ class LectureService {
           tag: mediaItem,
         );
         await _player.setAudioSource(source);
+        if (generation != _playbackGeneration) return;
         if (initialPosition != null && initialPosition > Duration.zero) {
           await _player.seek(initialPosition);
         }
         await _player.setSpeed(speedNotifier.value);
-        await _player.play();
+        unawaited(_player.play().catchError((Object _) {}));
         return;
       } catch (err) {
+        if (generation != _playbackGeneration) return;
         if (err.toString().contains('Loading interrupted') ||
             err.toString().contains('abort')) {
           return;
@@ -128,6 +249,7 @@ class LectureService {
       }
     }
 
+    if (generation != _playbackGeneration) return;
     if (lastError != null &&
         (lastError.toString().contains('Loading interrupted') ||
             lastError.toString().contains('abort'))) {
@@ -135,6 +257,7 @@ class LectureService {
     }
 
     _activeLectureNotifier.value = null;
+    _clearQueueNavigation();
     throw lastError ??
         Exception('تعذر تشغيل الدرس، يرجى التأكد من اتصال الإنترنت');
   }
@@ -144,12 +267,14 @@ class LectureService {
   }
 
   Future<void> resume() async {
-    await _player.play();
+    unawaited(_player.play().catchError((Object _) {}));
   }
 
   Future<void> stop() async {
-    await _player.stop();
+    _playbackGeneration++;
     _activeLectureNotifier.value = null;
+    _clearQueueNavigation();
+    await _player.stop();
     cancelSleepTimer();
   }
 

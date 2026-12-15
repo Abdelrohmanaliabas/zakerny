@@ -14,10 +14,31 @@ class DuaTawashihController extends ChangeNotifier {
     required DuaTawashihRepository repository,
     required RecitationService recitationService,
   })  : _repository = repository,
-        _recitationService = recitationService;
+        _recitationService = recitationService {
+    _recitationService.activeRecitationNotifier.addListener(
+      _onRecitationActiveChanged,
+    );
+  }
 
   final DuaTawashihRepository _repository;
   final RecitationService _recitationService;
+
+  void _onRecitationActiveChanged() {
+    if (_recitationService.activeRecitation == null &&
+        (_currentTawashihId != null || _currentRuqyahAudioId != null)) {
+      _currentTawashihId = null;
+      _currentRuqyahAudioId = null;
+      notifyListeners();
+    }
+  }
+
+  @override
+  void dispose() {
+    _recitationService.activeRecitationNotifier.removeListener(
+      _onRecitationActiveChanged,
+    );
+    super.dispose();
+  }
 
   RecitationService get recitationService => _recitationService;
 
@@ -180,7 +201,17 @@ class DuaTawashihController extends ChangeNotifier {
 
   Future<void> playTawashih(TawashihItem item) async {
     _currentTawashihId = item.id;
+    _currentRuqyahAudioId = null;
     notifyListeners();
+
+    final filtered = filteredTawashih;
+    final queue = filtered.any((e) => e.id == item.id)
+        ? filtered
+        : _repository.getTawashih();
+    final idx = queue.indexWhere((e) => e.id == item.id);
+    final nextItem =
+        (idx != -1 && idx + 1 < queue.length) ? queue[idx + 1] : null;
+    final prevItem = (idx > 0) ? queue[idx - 1] : null;
 
     try {
       final reciter = Reciter(
@@ -200,6 +231,8 @@ class DuaTawashihController extends ChangeNotifier {
         reciter: reciter,
         surah: surah,
         customTitle: item.title,
+        onNext: nextItem != null ? () => playTawashih(nextItem) : null,
+        onPrevious: prevItem != null ? () => playTawashih(prevItem) : null,
       );
       notifyListeners();
     } catch (_) {
@@ -316,6 +349,12 @@ class DuaTawashihController extends ChangeNotifier {
     _currentTawashihId = null;
     notifyListeners();
 
+    final queue = ruqyahAudios;
+    final idx = queue.indexWhere((e) => e.id == item.id);
+    final nextItem =
+        (idx != -1 && idx + 1 < queue.length) ? queue[idx + 1] : null;
+    final prevItem = (idx > 0) ? queue[idx - 1] : null;
+
     try {
       final reciter = Reciter(
         id: item.id,
@@ -334,6 +373,8 @@ class DuaTawashihController extends ChangeNotifier {
         reciter: reciter,
         surah: surah,
         customTitle: '${item.title} - ${item.reciterName}',
+        onNext: nextItem != null ? () => playRuqyahAudio(nextItem) : null,
+        onPrevious: prevItem != null ? () => playRuqyahAudio(prevItem) : null,
       );
       notifyListeners();
     } catch (_) {

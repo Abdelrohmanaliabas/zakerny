@@ -64,179 +64,314 @@ class _RecitationPlayerBarState extends State<RecitationPlayerBar> {
               ),
             ],
           ),
-          child: StreamBuilder<PlayerState>(
-            stream: service.playerStateStream,
-            builder: (context, playerSnapshot) {
-              final playerState = playerSnapshot.data ?? service.playerState;
-              final isPlaying = playerState.playing;
-              final isBuffering =
-                  playerState.processingState == ProcessingState.buffering ||
-                  playerState.processingState == ProcessingState.loading;
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final isCompact = constraints.maxWidth < 520;
 
-              return Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
+              return StreamBuilder<PlayerState>(
+                stream: service.playerStateStream,
+                builder: (context, playerSnapshot) {
+                  final playerState = playerSnapshot.data ?? service.playerState;
+                  final isPlaying = playerState.playing;
+                  final isBuffering =
+                      playerState.processingState == ProcessingState.buffering ||
+                      playerState.processingState == ProcessingState.loading;
+
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Stack(
+                      Row(
                         children: [
-                          ReciterAvatar(
-                            reciter: active.reciter,
-                            size: 44,
-                          ),
-                          if (isPlaying)
-                            Positioned(
-                              bottom: 0,
-                              right: 0,
-                              child: Container(
-                                padding: const EdgeInsets.all(2),
-                                decoration: BoxDecoration(
-                                  color: colorScheme.primary,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: theme.brightness == Brightness.dark
-                                        ? colorScheme.surfaceContainerHighest
-                                        : colorScheme.surface,
-                                    width: 1.5,
-                                  ),
-                                ),
-                                child: Icon(
-                                  Icons.graphic_eq,
-                                  size: 10,
-                                  color: colorScheme.onPrimary,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => QuranTvChannelScreen.show(
-                            context,
-                            surahId: active.surah.id,
-                            ayahNumber: active.ayahNumber,
-                            reciter: active.reciter,
-                            recitationService: service,
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          Stack(
                             children: [
-                              Text(
-                                active.displayTitle,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                ),
+                              ReciterAvatar(
+                                reciter: active.reciter,
+                                size: isCompact ? 38 : 44,
                               ),
-                              const SizedBox(height: 2),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      '${active.reciter.name} • ${active.isDownloaded ? 'محملة' : 'بث مباشر'}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style:
-                                          theme.textTheme.bodySmall?.copyWith(
-                                        color: colorScheme.onSurfaceVariant,
+                              if (isPlaying)
+                                Positioned(
+                                  bottom: 0,
+                                  right: 0,
+                                  child: Container(
+                                    padding: const EdgeInsets.all(2),
+                                    decoration: BoxDecoration(
+                                      color: colorScheme.primary,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: theme.brightness == Brightness.dark
+                                            ? colorScheme.surfaceContainerHighest
+                                            : colorScheme.surface,
+                                        width: 1.5,
                                       ),
+                                    ),
+                                    child: Icon(
+                                      Icons.graphic_eq,
+                                      size: 10,
+                                      color: colorScheme.onPrimary,
                                     ),
                                   ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 6, vertical: 1),
-                                    decoration: BoxDecoration(
-                                      color: FatimidColors.goldPrimary
-                                          .withValues(alpha: 0.15),
-                                      borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(
-                                        color: FatimidColors.goldPrimary
-                                            .withValues(alpha: 0.35),
-                                        width: 0.8,
-                                      ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => QuranTvChannelScreen.show(
+                                context,
+                                surahId: active.surah.id,
+                                ayahNumber: active.ayahNumber,
+                                reciter: active.reciter,
+                                recitationService: service,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    active.displayTitle,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.titleSmall?.copyWith(
+                                      fontWeight: FontWeight.bold,
                                     ),
-                                    child: const Text(
-                                      'وضع القناة 📺',
-                                      style: TextStyle(
-                                        fontFamily: 'Cairo',
-                                        fontSize: 9,
-                                        fontWeight: FontWeight.bold,
-                                        color: FatimidColors.goldPrimary,
-                                      ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '${active.reciter.name} • ${active.isDownloaded ? 'محملة' : 'بث مباشر'}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: colorScheme.onSurfaceVariant,
                                     ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Wrap(
+                                    spacing: 6,
+                                    runSpacing: 4,
+                                    crossAxisAlignment: WrapCrossAlignment.center,
+                                    children: [
+                                      ValueListenableBuilder<bool>(
+                                        valueListenable:
+                                            service.autoPlayNextNotifier,
+                                        builder: (context, autoPlayNext, _) {
+                                          return GestureDetector(
+                                            onTap: service.toggleAutoPlayNext,
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 6,
+                                                vertical: 1,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: autoPlayNext
+                                                    ? FatimidColors.goldPrimary
+                                                        .withValues(alpha: 0.16)
+                                                    : colorScheme
+                                                        .surfaceContainerHighest
+                                                        .withValues(alpha: 0.6),
+                                                borderRadius:
+                                                    BorderRadius.circular(6),
+                                                border: Border.all(
+                                                  color: autoPlayNext
+                                                      ? FatimidColors
+                                                          .goldPrimary
+                                                          .withValues(alpha: 0.4)
+                                                      : colorScheme.outlineVariant,
+                                                  width: 0.8,
+                                                ),
+                                              ),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Icon(
+                                                    autoPlayNext
+                                                        ? Icons
+                                                            .playlist_play_rounded
+                                                        : Icons
+                                                            .playlist_remove_rounded,
+                                                    size: 11,
+                                                    color: autoPlayNext
+                                                        ? FatimidColors
+                                                            .goldPrimary
+                                                        : colorScheme
+                                                            .onSurfaceVariant,
+                                                  ),
+                                                  const SizedBox(width: 2),
+                                                  Text(
+                                                    autoPlayNext
+                                                        ? 'تلقائي'
+                                                        : 'فردي',
+                                                    style: TextStyle(
+                                                      fontFamily: 'Cairo',
+                                                      fontSize: 9,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      color: autoPlayNext
+                                                          ? FatimidColors
+                                                              .goldPrimary
+                                                          : colorScheme
+                                                              .onSurfaceVariant,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 6, vertical: 1),
+                                        decoration: BoxDecoration(
+                                          color: FatimidColors.goldPrimary
+                                              .withValues(alpha: 0.15),
+                                          borderRadius: BorderRadius.circular(6),
+                                          border: Border.all(
+                                            color: FatimidColors.goldPrimary
+                                                .withValues(alpha: 0.35),
+                                            width: 0.8,
+                                          ),
+                                        ),
+                                        child: const Text(
+                                          'وضع القناة 📺',
+                                          style: TextStyle(
+                                            fontFamily: 'Cairo',
+                                            fontSize: 9,
+                                            fontWeight: FontWeight.bold,
+                                            color: FatimidColors.goldPrimary,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
-                            ],
+                            ),
                           ),
-                        ),
+                          if (isBuffering)
+                            const Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 12),
+                              child: SizedBox.square(
+                                dimension: 24,
+                                child: CircularProgressIndicator(strokeWidth: 2.5),
+                              ),
+                            )
+                          else ...[
+                            if (!isCompact)
+                              IconButton(
+                                tooltip: 'شاشة قناة القرآن والمناظر الطبيعية 📺',
+                                icon: const Icon(Icons.tv_rounded),
+                                color: FatimidColors.goldPrimary,
+                                iconSize: 22,
+                                visualDensity: VisualDensity.compact,
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(
+                                  minWidth: 32,
+                                  minHeight: 32,
+                                ),
+                                onPressed: () => QuranTvChannelScreen.show(
+                                  context,
+                                  surahId: active.surah.id,
+                                  ayahNumber: active.ayahNumber,
+                                  reciter: active.reciter,
+                                  recitationService: service,
+                                ),
+                              ),
+                            ValueListenableBuilder<bool>(
+                              valueListenable: service.hasPreviousNotifier,
+                              builder: (context, hasPrev, _) => IconButton(
+                                tooltip: 'السابق',
+                                icon: const Icon(Icons.skip_previous_rounded),
+                                iconSize: 22,
+                                visualDensity: VisualDensity.compact,
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(
+                                  minWidth: 30,
+                                  minHeight: 30,
+                                ),
+                                onPressed:
+                                    hasPrev ? () => service.playPrevious() : null,
+                              ),
+                            ),
+                            if (!isCompact)
+                              IconButton(
+                                tooltip: 'رجوع 10 ثوانٍ',
+                                icon: const Icon(Icons.replay_10),
+                                iconSize: 20,
+                                visualDensity: VisualDensity.compact,
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(
+                                  minWidth: 30,
+                                  minHeight: 30,
+                                ),
+                                onPressed: () {
+                                  final current = service.position;
+                                  final target =
+                                      current - const Duration(seconds: 10);
+                                  service.seek(
+                                    target < Duration.zero
+                                        ? Duration.zero
+                                        : target,
+                                  );
+                                },
+                              ),
+                            IconButton(
+                              tooltip: isPlaying ? 'إيقاف مؤقت' : 'تشغيل',
+                              icon: Icon(
+                                isPlaying
+                                    ? Icons.pause_circle_filled
+                                    : Icons.play_circle_filled,
+                                color: FatimidColors.goldPrimary,
+                              ),
+                              iconSize: 34,
+                              visualDensity: VisualDensity.compact,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: 36,
+                                minHeight: 36,
+                              ),
+                              onPressed: () {
+                                if (isPlaying) {
+                                  service.pause();
+                                } else {
+                                  service.resume();
+                                }
+                              },
+                            ),
+                            ValueListenableBuilder<bool>(
+                              valueListenable: service.hasNextNotifier,
+                              builder: (context, hasNext, _) => IconButton(
+                                tooltip: 'التالي',
+                                icon: const Icon(Icons.skip_next_rounded),
+                                iconSize: 22,
+                                visualDensity: VisualDensity.compact,
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(
+                                  minWidth: 30,
+                                  minHeight: 30,
+                                ),
+                                onPressed:
+                                    hasNext ? () => service.playNext() : null,
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'إيقاف نهائي',
+                              icon: Icon(
+                                Icons.stop_circle_outlined,
+                                color: colorScheme.error,
+                              ),
+                              iconSize: 24,
+                              visualDensity: VisualDensity.compact,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: 30,
+                                minHeight: 30,
+                              ),
+                              onPressed: () => service.stop(),
+                            ),
+                          ],
+                        ],
                       ),
-                      if (isBuffering)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 12),
-                          child: SizedBox.square(
-                            dimension: 24,
-                            child: CircularProgressIndicator(strokeWidth: 2.5),
-                          ),
-                        )
-                      else ...[
-                        IconButton(
-                          tooltip: 'شاشة قناة القرآن والمناظر الطبيعية 📺',
-                          icon: const Icon(Icons.tv_rounded),
-                          color: FatimidColors.goldPrimary,
-                          iconSize: 24,
-                          onPressed: () => QuranTvChannelScreen.show(
-                            context,
-                            surahId: active.surah.id,
-                            ayahNumber: active.ayahNumber,
-                            reciter: active.reciter,
-                            recitationService: service,
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'رجوع 10 ثوانٍ',
-                          icon: const Icon(Icons.replay_10),
-                          iconSize: 22,
-                          onPressed: () {
-                            final current = service.position;
-                            final target = current - const Duration(seconds: 10);
-                            service.seek(
-                              target < Duration.zero ? Duration.zero : target,
-                            );
-                          },
-                        ),
-                        IconButton(
-                          tooltip: isPlaying ? 'إيقاف مؤقت' : 'تشغيل',
-                          icon: Icon(
-                            isPlaying
-                                ? Icons.pause_circle_filled
-                                : Icons.play_circle_filled,
-                            color: FatimidColors.goldPrimary,
-                          ),
-                          iconSize: 36,
-                          onPressed: () {
-                            if (isPlaying) {
-                              service.pause();
-                            } else {
-                              service.resume();
-                            }
-                          },
-                        ),
-                        IconButton(
-                          tooltip: 'إيقاف نهائي',
-                          icon: Icon(
-                            Icons.stop_circle_outlined,
-                            color: colorScheme.error,
-                          ),
-                          iconSize: 28,
-                          onPressed: () => service.stop(),
-                        ),
-                      ],
-                    ],
-                  ),
                   StreamBuilder<Duration>(
                     stream: service.positionStream,
                     builder: (context, posSnapshot) {
@@ -315,6 +450,8 @@ class _RecitationPlayerBarState extends State<RecitationPlayerBar> {
                   ),
                 ],
               );
+            },
+          );
             },
           ),
         );

@@ -17,11 +17,18 @@ class RecitationsController {
 
   ValueListenable<ActiveRecitation?> get activeRecitationNotifier =>
       service.activeRecitationNotifier;
+  ValueListenable<bool> get autoPlayNextNotifier =>
+      service.autoPlayNextNotifier;
+  ValueListenable<bool> get hasNextNotifier => service.hasNextNotifier;
+  ValueListenable<bool> get hasPreviousNotifier => service.hasPreviousNotifier;
   ActiveRecitation? get activeRecitation => service.activeRecitation;
   Stream<PlayerState> get playerStateStream => service.playerStateStream;
   Stream<Duration> get positionStream => service.positionStream;
   Stream<Duration?> get durationStream => service.durationStream;
   bool get isPlaying => service.isPlaying;
+  bool get autoPlayNext => service.autoPlayNext;
+  bool get hasNext => service.hasNext;
+  bool get hasPrevious => service.hasPrevious;
 
   bool isCurrentTrack(String reciterId, int surahId, [int? ayahNumber]) {
     final active = service.activeRecitation;
@@ -53,13 +60,38 @@ class RecitationsController {
         service.isPlaying;
   }
 
+  RecitationSurah? _findAdjacentPlayableSurah(
+    Reciter reciter,
+    int currentSurahId, {
+    required int step,
+  }) {
+    final idx = reciter.surahs.indexWhere((s) => s.id == currentSurahId);
+    if (idx == -1) return null;
+    for (var i = idx + step; i >= 0 && i < reciter.surahs.length; i += step) {
+      final candidate = reciter.surahs[i];
+      if (findDownload(reciter.id, candidate.id) != null ||
+          candidate.streamUrls.isNotEmpty) {
+        return candidate;
+      }
+    }
+    return null;
+  }
+
   Future<void> play(Reciter reciter, RecitationSurah surah) async {
+    final nextSurah = _findAdjacentPlayableSurah(reciter, surah.id, step: 1);
+    final prevSurah = _findAdjacentPlayableSurah(reciter, surah.id, step: -1);
+    final onNext = nextSurah != null ? () => play(reciter, nextSurah) : null;
+    final onPrevious =
+        prevSurah != null ? () => play(reciter, prevSurah) : null;
+
     final download = findDownload(reciter.id, surah.id);
     if (download != null) {
       return service.playFile(
         download.path,
         reciter: reciter,
         surah: surah,
+        onNext: onNext,
+        onPrevious: onPrevious,
       );
     }
     if (surah.streamUrls.isEmpty) {
@@ -69,6 +101,8 @@ class RecitationsController {
       surah.streamUrls,
       reciter: reciter,
       surah: surah,
+      onNext: onNext,
+      onPrevious: onPrevious,
     );
   }
 
@@ -102,6 +136,8 @@ class RecitationsController {
     required String surahName,
     required int ayahNumber,
     int? globalNumber,
+    Future<void> Function()? onNext,
+    Future<void> Function()? onPrevious,
   }) async {
     return service.playAyah(
       reciter: reciter,
@@ -109,6 +145,8 @@ class RecitationsController {
       surahName: surahName,
       ayahNumber: ayahNumber,
       globalNumber: globalNumber,
+      onNext: onNext,
+      onPrevious: onPrevious,
     );
   }
 
@@ -118,6 +156,8 @@ class RecitationsController {
     required String surahName,
     required int ayahNumber,
     int? globalNumber,
+    Future<void> Function()? onNext,
+    Future<void> Function()? onPrevious,
   }) async {
     final active = service.activeRecitation;
     if (active != null &&
@@ -136,6 +176,8 @@ class RecitationsController {
       surahName: surahName,
       ayahNumber: ayahNumber,
       globalNumber: globalNumber,
+      onNext: onNext,
+      onPrevious: onPrevious,
     );
   }
 
@@ -155,6 +197,10 @@ class RecitationsController {
   Future<void> resume() => service.resume();
   Future<void> stop() => service.stop();
   Future<void> seek(Duration position) => service.seek(position);
+  Future<void> playNext() => service.playNext();
+  Future<void> playPrevious() => service.playPrevious();
+  void setAutoPlayNext(bool enabled) => service.setAutoPlayNext(enabled);
+  void toggleAutoPlayNext() => service.toggleAutoPlayNext();
 
   Future<void> download(Reciter reciter, RecitationSurah surah) async {
     if (surah.streamUrls.isEmpty) {

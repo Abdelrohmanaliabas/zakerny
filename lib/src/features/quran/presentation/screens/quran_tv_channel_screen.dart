@@ -217,6 +217,7 @@ class _QuranTvChannelScreenState extends State<QuranTvChannelScreen>
   ];
 
   int _currentSceneIndex = 0;
+  List<Surah> _allSurahs = [];
   Surah? _surah;
   bool _isLoading = true;
   bool _showHud = true;
@@ -264,10 +265,12 @@ class _QuranTvChannelScreenState extends State<QuranTvChannelScreen>
     _startHudTimer();
     _startSceneCycleTimer();
     _subscribeToAudioPosition();
+    _service.activeRecitationNotifier.addListener(_onActiveRecitationChanged);
   }
 
   @override
   void dispose() {
+    _service.activeRecitationNotifier.removeListener(_onActiveRecitationChanged);
     _hudTimer?.cancel();
     _sceneCycleTimer?.cancel();
     _sceneToastTimer?.cancel();
@@ -275,6 +278,42 @@ class _QuranTvChannelScreenState extends State<QuranTvChannelScreen>
     _scrollController.dispose();
     _kenBurnsController.dispose();
     super.dispose();
+  }
+
+  Future<void> _onActiveRecitationChanged() async {
+    final active = _service.activeRecitation;
+    if (!mounted || active == null) return;
+    if (_surah?.id == active.surah.id) {
+      setState(() {});
+      return;
+    }
+
+    if (_allSurahs.isEmpty) {
+      try {
+        final raw = await rootBundle.loadString('assets/quran/quran.json');
+        final json = jsonDecode(raw) as Map<String, dynamic>;
+        _allSurahs = (json['surahs'] as List)
+            .map((e) => Surah.fromJson(e as Map<String, dynamic>))
+            .toList();
+      } catch (_) {
+        return;
+      }
+    }
+
+    final nextMatch =
+        _allSurahs.where((s) => s.id == active.surah.id).firstOrNull;
+    if (nextMatch == null || !mounted) return;
+
+    setState(() {
+      _surah = nextMatch;
+      _activeAyahIndex = 0;
+      _userAyahOffset = 0;
+      _rawCalculatedIndex = 0;
+      _computeAyahTimeline();
+    });
+    if (_scrollController.hasClients) {
+      _scrollController.jumpTo(0);
+    }
   }
 
   void _computeAyahTimeline() {
@@ -320,6 +359,7 @@ class _QuranTvChannelScreenState extends State<QuranTvChannelScreen>
       final surahs = (json['surahs'] as List)
           .map((e) => Surah.fromJson(e as Map<String, dynamic>))
           .toList();
+      _allSurahs = surahs;
 
       final active = _service.activeRecitation;
       final targetId = widget.initialSurahId ?? active?.surah.id ?? 1;
@@ -1502,8 +1542,30 @@ class _QuranTvChannelScreenState extends State<QuranTvChannelScreen>
             ),
 
             // Controls Row
-            Row(
+            Wrap(
+              spacing: 4,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
+                // Previous Track
+                ValueListenableBuilder<bool>(
+                  valueListenable: _service.hasPreviousNotifier,
+                  builder: (context, hasPrev, _) => IconButton(
+                    tooltip: 'السورة السابقة',
+                    icon: Icon(
+                      Icons.skip_previous_rounded,
+                      color: hasPrev ? Colors.white : Colors.white30,
+                      size: 24,
+                    ),
+                    onPressed: hasPrev
+                        ? () {
+                            _service.playPrevious();
+                            _onUserActivity();
+                          }
+                        : null,
+                  ),
+                ),
+
                 // Play / Pause
                 StreamBuilder<PlayerState>(
                   stream: _service.playerStateStream,
@@ -1528,6 +1590,25 @@ class _QuranTvChannelScreenState extends State<QuranTvChannelScreen>
                       },
                     );
                   },
+                ),
+
+                // Next Track
+                ValueListenableBuilder<bool>(
+                  valueListenable: _service.hasNextNotifier,
+                  builder: (context, hasNext, _) => IconButton(
+                    tooltip: 'السورة التالية',
+                    icon: Icon(
+                      Icons.skip_next_rounded,
+                      color: hasNext ? Colors.white : Colors.white30,
+                      size: 24,
+                    ),
+                    onPressed: hasNext
+                        ? () {
+                            _service.playNext();
+                            _onUserActivity();
+                          }
+                        : null,
+                  ),
                 ),
 
                 // Replay 10s
@@ -1558,7 +1639,61 @@ class _QuranTvChannelScreenState extends State<QuranTvChannelScreen>
                   },
                 ),
 
-                const SizedBox(width: 8),
+                // Auto-Play Next Toggle
+                ValueListenableBuilder<bool>(
+                  valueListenable: _service.autoPlayNextNotifier,
+                  builder: (context, autoNext, _) => GestureDetector(
+                    onTap: () {
+                      _service.toggleAutoPlayNext();
+                      _onUserActivity();
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: autoNext
+                            ? FatimidColors.emeraldDark.withValues(alpha: 0.85)
+                            : Colors.white12,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: autoNext
+                              ? FatimidColors.goldPrimary
+                              : Colors.white24,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            autoNext
+                                ? Icons.playlist_play_rounded
+                                : Icons.playlist_remove_rounded,
+                            size: 15,
+                            color: autoNext
+                                ? FatimidColors.goldLight
+                                : Colors.white70,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            autoNext
+                                ? 'تشغيل التالي تلقائياً'
+                                : 'التشغيل التلقائي متوقف',
+                            style: TextStyle(
+                              fontFamily: 'Cairo',
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: autoNext
+                                  ? FatimidColors.goldLight
+                                  : Colors.white70,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
 
                 // Auto-Cycle Scenes Toggle
                 GestureDetector(
@@ -1606,8 +1741,6 @@ class _QuranTvChannelScreenState extends State<QuranTvChannelScreen>
                     ),
                   ),
                 ),
-
-                const Spacer(),
 
                 // Toggle Focus Mode vs Stream Mode
                 IconButton(

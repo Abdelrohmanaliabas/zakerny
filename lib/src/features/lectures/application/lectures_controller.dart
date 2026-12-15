@@ -201,6 +201,18 @@ class LecturesController extends ChangeNotifier {
       return;
     }
 
+    final List<LectureItem> queue;
+    if (lecture.seriesId != null) {
+      queue = getLecturesForSeries(lecture.seriesId!);
+    } else {
+      final filtered = filteredLectures;
+      queue = filtered.any((l) => l.id == lecture.id) ? filtered : allLectures;
+    }
+    final idx = queue.indexWhere((l) => l.id == lecture.id);
+    final nextLecture =
+        (idx != -1 && idx + 1 < queue.length) ? queue[idx + 1] : null;
+    final prevLecture = (idx > 0) ? queue[idx - 1] : null;
+
     final download = repository.findDownload(lecture.id);
     final savedSeconds = repository.getProgress(lecture.id);
     final initialPos = savedSeconds > 0 ? Duration(seconds: savedSeconds) : null;
@@ -211,6 +223,8 @@ class LecturesController extends ChangeNotifier {
         isDownloaded: download != null,
         localPath: download?.localPath,
         initialPosition: initialPos,
+        onNext: nextLecture != null ? () => play(nextLecture) : null,
+        onPrevious: prevLecture != null ? () => play(prevLecture) : null,
       );
       await repository.saveLastPlayed(lecture.id);
       notifyListeners();
