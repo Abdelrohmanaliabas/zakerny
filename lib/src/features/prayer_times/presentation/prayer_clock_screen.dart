@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:hijri/hijri_calendar.dart';
 import 'package:intl/intl.dart';
+import '../../../core/desktop/desktop_background_service.dart';
 import '../application/prayer_controller.dart';
 import '../domain/prayer_day.dart';
 
@@ -29,7 +30,8 @@ class _PrayerClockScreenState extends State<PrayerClockScreen> {
     super.initState();
     HijriCalendar.setLocal('ar');
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) {
+      if (mounted &&
+          DesktopBackgroundService.instance.isWindowVisibleNotifier.value) {
         setState(() {
           _now = DateTime.now();
           _blinkColon = !_blinkColon;

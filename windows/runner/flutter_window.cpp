@@ -19,6 +19,7 @@ constexpr UINT kIdmTrayStopAudio = 2002;
 constexpr UINT kIdmTrayPlayDhikr = 2003;
 constexpr UINT kIdmTrayShowVerse = 2004;
 constexpr UINT kIdmTrayExit = 2005;
+constexpr UINT_PTR kShowFallbackTimerId = 3001;
 
 constexpr const wchar_t kAutoStartRegKey[] =
     L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
@@ -85,15 +86,28 @@ bool FlutterWindow::OnCreate() {
 
   if (!start_minimized_) {
     flutter_controller_->engine()->SetNextFrameCallback([&]() {
+      if (HWND hwnd = this->GetHandle()) {
+        ::KillTimer(hwnd, kShowFallbackTimerId);
+      }
       this->Show();
+      this->SendTrayActionToDart("window_visibility", "visible");
     });
+    if (HWND hwnd = GetHandle()) {
+      ::SetTimer(hwnd, kShowFallbackTimerId, 1500, nullptr);
+    }
     flutter_controller_->ForceRedraw();
+  } else {
+    needs_surface_refresh_ = true;
+    SendTrayActionToDart("window_visibility", "hidden");
   }
 
   return true;
 }
 
 void FlutterWindow::OnDestroy() {
+  if (HWND hwnd = GetHandle()) {
+    ::KillTimer(hwnd, kShowFallbackTimerId);
+  }
   RemoveTrayIcon();
   desktop_channel_.reset();
   if (flutter_controller_) {
@@ -292,19 +306,67 @@ void FlutterWindow::ShowTrayContextMenu() {
   ::DestroyMenu(menu);
 }
 
+void FlutterWindow::RefreshFlutterSurface(bool force_resize_nudge) {
+  HWND hwnd = GetHandle();
+  if (hwnd == nullptr || !flutter_controller_) {
+    return;
+  }
+
+  RECT rect = GetClientArea();
+  const int width = rect.right - rect.left;
+  const int height = rect.bottom - rect.top;
+  HWND child = flutter_controller_->view()
+                   ? flutter_controller_->view()->GetNativeWindow()
+                   : nullptr;
+
+  if (child != nullptr && width > 0 && height > 0) {
+    if (force_resize_nudge && height > 1) {
+      ::MoveWindow(child, rect.left, rect.top, width, height - 1, FALSE);
+    }
+    ::MoveWindow(child, rect.left, rect.top, width, height, TRUE);
+    ::RedrawWindow(child, nullptr, nullptr,
+                   RDW_INVALIDATE | RDW_UPDATENOW | RDW_FRAME);
+  }
+
+  flutter_controller_->ForceRedraw();
+  ::RedrawWindow(hwnd, nullptr, nullptr,
+                 RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_UPDATENOW);
+  needs_surface_refresh_ = false;
+}
+
 void FlutterWindow::RestoreFromTray() {
   HWND hwnd = GetHandle();
   if (hwnd == nullptr) {
     return;
   }
-  ::ShowWindow(hwnd, SW_SHOW);
-  if (::IsIconic(hwnd)) {
+
+  const bool was_hidden = (::IsWindowVisible(hwnd) == FALSE);
+  const bool was_iconic = (::IsIconic(hwnd) != FALSE);
+
+  if (::MonitorFromWindow(hwnd, MONITOR_DEFAULTTONULL) == nullptr) {
+    HMONITOR primary = ::MonitorFromWindow(hwnd, MONITOR_DEFAULTTOPRIMARY);
+    MONITORINFO mi{};
+    mi.cbSize = sizeof(MONITORINFO);
+    if (::GetMonitorInfoW(primary, &mi)) {
+      const int x = mi.rcWork.left + 40;
+      const int y = mi.rcWork.top + 40;
+      ::SetWindowPos(hwnd, nullptr, x, y, 1280, 720,
+                     SWP_NOZORDER | SWP_NOACTIVATE);
+      needs_surface_refresh_ = true;
+    }
+  }
+
+  if (was_iconic) {
     ::ShowWindow(hwnd, SW_RESTORE);
+  } else if (::IsZoomed(hwnd)) {
+    ::ShowWindow(hwnd, SW_SHOWMAXIMIZED);
+  } else {
+    ::ShowWindow(hwnd, SW_SHOW);
   }
   ::SetForegroundWindow(hwnd);
-  if (flutter_controller_) {
-    flutter_controller_->ForceRedraw();
-  }
+
+  SendTrayActionToDart("window_visibility", "visible");
+  RefreshFlutterSurface(was_hidden || was_iconic || needs_surface_refresh_);
 }
 
 void FlutterWindow::HideToTray() {
@@ -313,6 +375,8 @@ void FlutterWindow::HideToTray() {
     return;
   }
   AddTrayIcon();
+  needs_surface_refresh_ = true;
+  SendTrayActionToDart("window_visibility", "hidden");
   ::ShowWindow(hwnd, SW_HIDE);
   if (!shown_tray_hint_) {
     shown_tray_hint_ = true;
@@ -522,6 +586,35 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
         SendTrayActionToDart("audio_finished");
       }
       return 0;
+
+    case WM_TIMER:
+      if (wparam == kShowFallbackTimerId) {
+        ::KillTimer(hwnd, kShowFallbackTimerId);
+        if (!start_minimized_ && ::IsWindowVisible(hwnd) == FALSE) {
+          this->Show();
+          SendTrayActionToDart("window_visibility", "visible");
+          RefreshFlutterSurface(true);
+        }
+        return 0;
+      }
+      break;
+
+    case WM_SHOWWINDOW:
+      if (wparam == TRUE) {
+        SendTrayActionToDart("window_visibility", "visible");
+        if (needs_surface_refresh_) {
+          RefreshFlutterSurface(true);
+        }
+      }
+      break;
+
+    case WM_DISPLAYCHANGE:
+    case WM_POWERBROADCAST:
+      needs_surface_refresh_ = true;
+      if (::IsWindowVisible(hwnd) != FALSE && ::IsIconic(hwnd) == FALSE) {
+        RefreshFlutterSurface(true);
+      }
+      break;
 
     case WM_FONTCHANGE:
       if (flutter_controller_) {

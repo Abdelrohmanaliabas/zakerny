@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hijri/hijri_calendar.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/desktop/desktop_background_service.dart';
 import '../../../core/utils/arabic_text_utils.dart';
 
 import '../../../core/widgets/fatimid_decorations.dart';
@@ -53,13 +54,40 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() {});
-    });
+    DesktopBackgroundService.instance.isWindowVisibleNotifier.addListener(
+      _onWindowVisibilityChanged,
+    );
+    _syncTickerForVisibility();
+  }
+
+  void _onWindowVisibilityChanged() {
+    if (!mounted) return;
+    _syncTickerForVisibility();
+    if (DesktopBackgroundService.instance.isWindowVisibleNotifier.value) {
+      setState(() {});
+    }
+  }
+
+  void _syncTickerForVisibility() {
+    final visible = DesktopBackgroundService.instance.isWindowVisibleNotifier.value;
+    if (visible) {
+      _ticker ??= Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted &&
+            DesktopBackgroundService.instance.isWindowVisibleNotifier.value) {
+          setState(() {});
+        }
+      });
+    } else {
+      _ticker?.cancel();
+      _ticker = null;
+    }
   }
 
   @override
   void dispose() {
+    DesktopBackgroundService.instance.isWindowVisibleNotifier.removeListener(
+      _onWindowVisibilityChanged,
+    );
     _ticker?.cancel();
     super.dispose();
   }

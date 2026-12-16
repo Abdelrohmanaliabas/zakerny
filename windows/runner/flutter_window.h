@@ -34,6 +34,7 @@ class FlutterWindow : public Win32Window {
   void ShowTrayContextMenu();
   void RestoreFromTray();
   void HideToTray();
+  void RefreshFlutterSurface(bool force_resize_nudge);
   void ShowTrayBalloon(const std::wstring& title,
                        const std::wstring& body,
                        const std::string& payload,
@@ -55,6 +56,7 @@ class FlutterWindow : public Win32Window {
   bool force_quit_ = false;
   bool tray_added_ = false;
   bool shown_tray_hint_ = false;
+  bool needs_surface_refresh_ = false;
   UINT restore_window_msg_ = 0;
   UINT taskbar_created_msg_ = 0;
   std::string last_balloon_payload_;

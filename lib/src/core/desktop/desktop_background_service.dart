@@ -47,6 +47,7 @@ class DesktopBackgroundService {
   final AudioPlayer _adhanPlayer = AudioPlayer();
   final ValueNotifier<DesktopAdhanAlert?> activeAdhanAlert =
       ValueNotifier<DesktopAdhanAlert?>(null);
+  final ValueNotifier<bool> isWindowVisibleNotifier = ValueNotifier<bool>(true);
 
   AppLocalStore? _store;
   NotificationService? _notifications;
@@ -91,9 +92,18 @@ class DesktopBackgroundService {
           case 'audio_finished':
             activeAdhanAlert.value = null;
             VoiceDhikrService.instance.markExternalPlaybackFinished();
+          case 'window_visibility':
+            isWindowVisibleNotifier.value = payload == 'visible';
         }
       }
     });
+
+    try {
+      final visible = await _channel.invokeMethod<bool>('isWindowVisible');
+      if (visible != null) {
+        isWindowVisibleNotifier.value = visible;
+      }
+    } catch (_) {}
 
     _playerStateSub = _adhanPlayer.playerStateStream.listen((state) {
       final duration = _adhanPlayer.duration ?? Duration.zero;
