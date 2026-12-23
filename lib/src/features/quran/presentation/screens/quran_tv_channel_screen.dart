@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
@@ -7,6 +6,7 @@ import 'package:just_audio/just_audio.dart';
 import '../../../../core/widgets/fatimid_decorations.dart';
 import '../../../recitations/data/recitation_service.dart';
 import '../../../recitations/domain/recitation_models.dart';
+import '../../data/quran_repository.dart';
 import '../../domain/quran_models.dart';
 
 class QuranTvChannelScreen extends StatefulWidget {
@@ -290,11 +290,7 @@ class _QuranTvChannelScreenState extends State<QuranTvChannelScreen>
 
     if (_allSurahs.isEmpty) {
       try {
-        final raw = await rootBundle.loadString('assets/quran/quran.json');
-        final json = jsonDecode(raw) as Map<String, dynamic>;
-        _allSurahs = (json['surahs'] as List)
-            .map((e) => Surah.fromJson(e as Map<String, dynamic>))
-            .toList();
+          _allSurahs = await QuranRepository.loadSurahList();
       } catch (_) {
         return;
       }
@@ -354,12 +350,7 @@ class _QuranTvChannelScreenState extends State<QuranTvChannelScreen>
 
   Future<void> _loadSurahData() async {
     try {
-      final raw = await rootBundle.loadString('assets/quran/quran.json');
-      final json = jsonDecode(raw) as Map<String, dynamic>;
-      final surahs = (json['surahs'] as List)
-          .map((e) => Surah.fromJson(e as Map<String, dynamic>))
-          .toList();
-      _allSurahs = surahs;
+      final surahs = await QuranRepository.loadSurahList();
 
       final active = _service.activeRecitation;
       final targetId = widget.initialSurahId ?? active?.surah.id ?? 1;

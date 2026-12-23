@@ -305,6 +305,9 @@ class _DesktopSidebar extends StatelessWidget {
                   child: Center(
                     child: Image.asset(
                       'assets/branding/app_icon.png',
+                      // The source PNG is 1254x1254 (6.3 MB decoded); the box is
+                      // 44x44, so decode at 3x that and let the GPU scale it.
+                      cacheWidth: 132,
                       fit: BoxFit.cover,
                       errorBuilder: (context, error, stackTrace) => const Icon(
                         Icons.menu_book_rounded,

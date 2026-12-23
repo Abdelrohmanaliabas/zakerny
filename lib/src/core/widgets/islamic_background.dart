@@ -28,14 +28,29 @@ class IslamicBackground extends StatelessWidget {
                 ],
         ),
       ),
-      child: CustomPaint(
-        painter: _FatimidLatticePainter(
-          color: isDark ? FatimidColors.goldLight : FatimidColors.emeraldMedium,
-          opacity: isDark ? 0.035 : 0.045,
-          goldAccentColor: FatimidColors.goldPrimary,
-          goldOpacity: isDark ? 0.025 : 0.035,
-        ),
-        child: child,
+      // The lattice is about 660 strokes on a 360x800 screen and never changes,
+      // but it used to share a layer with the page content: every scroll, every
+      // animation and every per-second tick re-recorded and re-rastered it.
+      // Giving it its own layer means it is rastered once and composited.
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          RepaintBoundary(
+            child: CustomPaint(
+              isComplex: true,
+              willChange: false,
+              painter: _FatimidLatticePainter(
+                color: isDark
+                    ? FatimidColors.goldLight
+                    : FatimidColors.emeraldMedium,
+                opacity: isDark ? 0.035 : 0.045,
+                goldAccentColor: FatimidColors.goldPrimary,
+                goldOpacity: isDark ? 0.025 : 0.035,
+              ),
+            ),
+          ),
+          child,
+        ],
       ),
     );
   }

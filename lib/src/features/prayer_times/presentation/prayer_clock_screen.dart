@@ -77,7 +77,7 @@ class _PrayerClockScreenState extends State<PrayerClockScreen> {
                 child: Text(
                   'ساعة الحرمين • AL - FAJIA',
                   maxLines: 1,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Cairo',
                     fontWeight: FontWeight.bold,
                     fontSize: 16,

@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../../../core/utils/arabic_text_utils.dart';
 
 import '../../../core/widgets/fatimid_decorations.dart';
+import '../../../core/widgets/second_ticker.dart';
 import '../../../core/widgets/zekrni_header.dart';
 import '../application/prayer_controller.dart';
 import '../domain/prayer_day.dart';
@@ -26,18 +27,33 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
   late Timer _timer;
   final _timeFormat = DateFormat('hh:mm a', 'ar');
   String? _selectedPrayerKey;
+  String? _nextPrayerKey;
 
   @override
   void initState() {
     super.initState();
     _prefs = widget.controller.loadPreferences();
     widget.controller.updateWidget(_prefs);
+    _nextPrayerKey = _currentNextKey();
+    // The countdown keeps its own one-second ticker (_FatimidNextPrayerCard).
+    // The page only has to rebuild when the next prayer rolls over, which
+    // happens a handful of times a day rather than every second.
     _timer = Timer.periodic(
       const Duration(seconds: 1),
       (_) {
-        if (mounted) setState(() {});
+        if (!mounted) return;
+        final key = _currentNextKey();
+        if (key != _nextPrayerKey) {
+          setState(() => _nextPrayerKey = key);
+        }
       },
     );
+  }
+
+  String? _currentNextKey() {
+    final day = widget.controller.today(_prefs);
+    final tomorrow = widget.controller.tomorrow(_prefs);
+    return day.nextPrayer(DateTime.now(), tomorrow: tomorrow).key;
   }
 
   @override
@@ -322,7 +338,12 @@ class _FatimidNextPrayerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
+    return SecondTicker(
+      builder: (context, now) => _buildCard(context, now),
+    );
+  }
+
+  Widget _buildCard(BuildContext context, DateTime now) {
     final remaining = nextTime.difference(now);
     final isPast = !isNext && prayer.time.isBefore(now);
     final totalSeconds = remaining.isNegative ? 0 : remaining.inSeconds;

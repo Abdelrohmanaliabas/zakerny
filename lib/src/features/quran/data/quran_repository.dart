@@ -14,13 +14,26 @@ class QuranRepository {
   AppLocalStore get store => _store;
   List<Surah>? _cache;
 
-  Future<List<Surah>> loadSurahs() async {
-    if (_cache != null) return _cache!;
+  // Parsing assets/quran/quran.json is a 2.4 MB decode plus a Surah object per
+  // chapter with every ayah. Several screens want the same list, so the parsed
+  // result is shared process-wide instead of each caller parsing it again.
+  static List<Surah>? _sharedCache;
+
+  static Future<List<Surah>> loadSurahList() async {
+    final cached = _sharedCache;
+    if (cached != null) return cached;
     final raw = await rootBundle.loadString('assets/quran/quran.json');
     final json = jsonDecode(raw) as Map<String, dynamic>;
-    _cache = (json['surahs'] as List)
+    final surahs = (json['surahs'] as List)
         .map((e) => Surah.fromJson(e as Map<String, dynamic>))
         .toList();
+    _sharedCache = surahs;
+    return surahs;
+  }
+
+  Future<List<Surah>> loadSurahs() async {
+    if (_cache != null) return _cache!;
+    _cache = await loadSurahList();
     return _cache!;
   }
 

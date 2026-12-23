@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -12,6 +11,7 @@ import '../../../core/desktop/desktop_background_service.dart';
 import '../../../core/utils/arabic_text_utils.dart';
 
 import '../../../core/widgets/fatimid_decorations.dart';
+import '../../../core/widgets/second_ticker.dart';
 import '../../../core/widgets/zekrni_header.dart';
 import '../../calendar/domain/calendar_models.dart';
 import '../../hadith/application/hadith_controller.dart';
@@ -39,7 +39,6 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  Timer? _ticker;
   int _tasbeehCount = 0;
   final int _tasbeehTarget = 33;
   int _selectedDhikrIndex = 0;
@@ -57,29 +56,15 @@ class _HomeScreenState extends State<HomeScreen> {
     DesktopBackgroundService.instance.isWindowVisibleNotifier.addListener(
       _onWindowVisibilityChanged,
     );
-    _syncTickerForVisibility();
   }
 
+  // The countdown and the clock card keep their own one-second ticker
+  // (SecondTicker), so this listener only has to refresh the page when the
+  // desktop window comes back.
   void _onWindowVisibilityChanged() {
     if (!mounted) return;
-    _syncTickerForVisibility();
     if (DesktopBackgroundService.instance.isWindowVisibleNotifier.value) {
       setState(() {});
-    }
-  }
-
-  void _syncTickerForVisibility() {
-    final visible = DesktopBackgroundService.instance.isWindowVisibleNotifier.value;
-    if (visible) {
-      _ticker ??= Timer.periodic(const Duration(seconds: 1), (_) {
-        if (mounted &&
-            DesktopBackgroundService.instance.isWindowVisibleNotifier.value) {
-          setState(() {});
-        }
-      });
-    } else {
-      _ticker?.cancel();
-      _ticker = null;
     }
   }
 
@@ -88,7 +73,6 @@ class _HomeScreenState extends State<HomeScreen> {
     DesktopBackgroundService.instance.isWindowVisibleNotifier.removeListener(
       _onWindowVisibilityChanged,
     );
-    _ticker?.cancel();
     super.dispose();
   }
 
@@ -97,11 +81,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final prefs = widget.prayer.loadPreferences();
     final day = widget.prayer.today(prefs);
     final tomorrow = widget.prayer.tomorrow(prefs);
-    final next = day.nextPrayer(DateTime.now(), tomorrow: tomorrow);
-    final remaining = next.time.difference(DateTime.now());
     final lastRead = widget.quran.lastRead();
     final downloads = widget.recitations.downloads();
-    final timeFormat = DateFormat('hh:mm a', 'ar');
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
@@ -124,21 +105,29 @@ class _HomeScreenState extends State<HomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // 1. محراب الصلاة القادمة الفاطمي (Fatimid Mihrab Hero Card)
-                      _FatimidPrayerMihrab(
-                        prayerName: next.name,
-                        time: timeFormat.format(next.time),
-                        remaining: remaining,
-                        onTap: () => context.go('/prayers'),
+                      SecondTicker(
+                        builder: (context, now) {
+                          final next = day.nextPrayer(now, tomorrow: tomorrow);
+                          return _FatimidPrayerMihrab(
+                            prayerName: next.name,
+                            time: DateFormat('hh:mm a', 'ar').format(next.time),
+                            remaining: next.time.difference(now),
+                            onTap: () => context.go('/prayers'),
+                          );
+                        },
                       ),
 
                       // بطاقة سُنّة الصيام والتقويم الإسلامي
                       _SunnahFastingBanner(isDark: isDark),
 
                       // بطاقة ساعة الحرمين الرقمية الفاخرة
-                      _AlFajiaClockHeroCard(
-                        city: prefs.city,
-                        isDark: isDark,
-                        onTap: () => context.push('/prayer-clock'),
+                      SecondTicker(
+                        builder: (context, now) => _AlFajiaClockHeroCard(
+                          city: prefs.city,
+                          isDark: isDark,
+                          now: now,
+                          onTap: () => context.push('/prayer-clock'),
+                        ),
                       ),
                       const SizedBox(height: 12),
 
@@ -1273,12 +1262,16 @@ class _HomeScreenState extends State<HomeScreen> {
                                 children: [
                                   Row(
                                     children: [
-                                      const Text(
-                                        'استوديو التطوير • COMMIT_',
-                                        style: TextStyle(
-                                          fontFamily: 'Cairo',
-                                          fontWeight: FontWeight.w900,
-                                          fontSize: 13.5,
+                                      Flexible(
+                                        child: Text(
+                                          'استوديو التطوير • COMMIT_',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontFamily: 'Cairo',
+                                            fontWeight: FontWeight.w900,
+                                            fontSize: 13.5,
+                                          ),
                                         ),
                                       ),
                                       const SizedBox(width: 6),
@@ -1580,39 +1573,42 @@ class _QuickAction extends StatelessWidget {
             ),
           ],
         ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                gradient: gradient,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.15),
-                    blurRadius: 4,
-                    offset: const Offset(0, 1.5),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    gradient: gradient,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.15),
+                        blurRadius: 4,
+                        offset: const Offset(0, 1.5),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-              child: Icon(icon, color: Colors.white, size: 18),
+                  child: Icon(icon, color: Colors.white, size: 18),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: isDark ? Colors.white : const Color(0xFF102820),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 5),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: 'Cairo',
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                color: isDark ? Colors.white : const Color(0xFF102820),
-              ),
-            ),
-          ],
-        ),
+          ),
       ),
     );
   }
@@ -1703,13 +1699,17 @@ class _SunnahFastingBanner extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontFamily: 'Cairo',
-                        fontWeight: FontWeight.w800,
-                        fontSize: 13,
-                        color: isDark ? Colors.white : const Color(0xFF0F2C22),
+                    Flexible(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13,
+                          color: isDark ? Colors.white : const Color(0xFF0F2C22),
+                        ),
                       ),
                     ),
                     const Spacer(),
@@ -1757,15 +1757,16 @@ class _AlFajiaClockHeroCard extends StatelessWidget {
     required this.city,
     required this.onTap,
     required this.isDark,
+    required this.now,
   });
 
   final String city;
   final VoidCallback onTap;
   final bool isDark;
+  final DateTime now;
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
     final timeStr = DateFormat('hh:mm').format(now);
     final amPmStr = DateFormat('a', 'ar').format(now);
     final hijri = HijriCalendar.fromDate(now);
@@ -1824,13 +1825,19 @@ class _AlFajiaClockHeroCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Text(
-                        'ساعة الحرمين الرقمية',
-                        style: TextStyle(
-                          fontFamily: 'Cairo',
-                          fontWeight: FontWeight.w800,
-                          fontSize: 14,
-                          color: isDark ? Colors.white : const Color(0xFF0F2C22),
+                      Flexible(
+                        child: Text(
+                          'ساعة الحرمين الرقمية',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: 'Cairo',
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14,
+                            color: isDark
+                                ? Colors.white
+                                : const Color(0xFF0F2C22),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),

@@ -127,12 +127,16 @@ Future<GoRouter> _boot(WidgetTester tester, _Size size,
 Future<Set<String>> _auditRoute(
   WidgetTester tester,
   GoRouter router,
-  String route,
-) async {
-  _collected.clear();
+  String route, {
+  bool clearFirst = true,
+}) async {
+  if (clearFirst) _collected.clear();
   router.go(route);
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 600));
+  // Let the one-second tickers fire at least once: a countdown that only
+  // overflows once its digits are painted would otherwise be missed.
+  await tester.pump(const Duration(milliseconds: 1100));
 
   for (var i = 0; i < 14; i++) {
     final scrollables = find.byType(Scrollable);
@@ -164,7 +168,14 @@ Future<void> _runMatrixInner(WidgetTester tester, _Size size,
   final router = await _boot(tester, size, textScale: textScale);
   final report = <String, Set<String>>{};
   for (final route in _routes) {
-    final problems = await _auditRoute(tester, router, route);
+    // The first route is already on screen from _boot: do not clear, so an
+    // overflow thrown by the very first frame is attributed instead of lost.
+    final problems = await _auditRoute(
+      tester,
+      router,
+      route,
+      clearFirst: route != _routes.first,
+    );
     if (problems.isNotEmpty) report[route] = problems;
   }
   // ignore: avoid_print

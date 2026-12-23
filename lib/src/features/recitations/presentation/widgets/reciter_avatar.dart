@@ -56,6 +56,9 @@ class ReciterAvatar extends StatelessWidget {
       reciter.defaultAvatarAsset,
       width: size,
       height: size,
+      // Avatars are drawn at `size` (typically 40-56); decoding the full asset
+      // for that is wasted memory in a scrolling list.
+      cacheWidth: (size * 3).round(),
       fit: BoxFit.cover,
       errorBuilder: (context, error, stackTrace) {
         if (photoUrl != null && photoUrl.isNotEmpty) {

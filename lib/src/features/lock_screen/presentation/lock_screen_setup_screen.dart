@@ -614,6 +614,9 @@ class _LockScreenSetupScreenState extends State<LockScreenSetupScreen> {
     }
     return Image.asset(
       _config.presetAsset,
+      // The preset JPEGs are 1376x768 (4.2 MB decoded each); the preview is
+      // 256 logical pixels wide, so 768 is already generous.
+      cacheWidth: 768,
       fit: BoxFit.cover,
     );
   }
@@ -734,7 +737,10 @@ class _LockScreenSetupScreenState extends State<LockScreenSetupScreen> {
                     child: _BackgroundThumb(
                       label: 'صورتي',
                       selected: _config.bgMode == 'custom',
-                      image: FileImage(File(_config.customImagePath!)),
+                      image: ResizeImage(
+                        FileImage(File(_config.customImagePath!)),
+                        width: 204,
+                      ),
                       onTap: () => _updateConfig(
                         _config.copyWith(bgMode: 'custom'),
                         refreshStaticIfEnabled: true,
@@ -749,7 +755,13 @@ class _LockScreenSetupScreenState extends State<LockScreenSetupScreen> {
                       selected:
                           _config.bgMode == 'preset' &&
                           _config.presetAsset == preset.assetPath,
-                      image: AssetImage(preset.assetPath),
+                      // Thumbnails are 68 px wide; without this each preset
+                      // decodes its full 1376x768 source (4.2 MB) into the
+                      // image cache for a 68 px box.
+                      image: ResizeImage(
+                        AssetImage(preset.assetPath),
+                        width: 204,
+                      ),
                       onTap: () => _updateConfig(
                         _config.copyWith(
                           bgMode: 'preset',
