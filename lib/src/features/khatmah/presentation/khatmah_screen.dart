@@ -396,22 +396,32 @@ class _StatBadge extends StatelessWidget {
       children: [
         Icon(icon, size: 16, color: FatimidColors.goldPrimary),
         const SizedBox(width: 6),
-        Text(
-          '$label: ',
-          style: TextStyle(
-            fontFamily: 'Cairo',
-            fontSize: 11,
-            color: isDark ? const Color(0xFFA5C4B8) : const Color(0xFF4A6B5F),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: '$label: ',
+                    style: TextStyle(
+                      fontFamily: 'Cairo',
+                      fontSize: 11,
+                      color: isDark
+                          ? const Color(0xFFA5C4B8)
+                          : const Color(0xFF4A6B5F),
+                    ),
+                  ),
+                  TextSpan(
+                    text: value,
+                    style: const TextStyle(
+                      fontFamily: 'Cairo',
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-        ),
-        Text(
-          value,
-          style: const TextStyle(
-            fontFamily: 'Cairo',
-            fontSize: 11.5,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
       ],
     );
   }
@@ -441,14 +451,16 @@ class _PageUpdaterCard extends StatelessWidget {
             children: [
               const Icon(Icons.edit_calendar_rounded, size: 18, color: FatimidColors.goldPrimary),
               const SizedBox(width: 8),
-              const Text(
-                'تسجيل وتحديث موضع القراءة اليوم',
-                style: TextStyle(
-                  fontFamily: 'Cairo',
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
+                Flexible(
+                  child: Text(
+                    'تسجيل وتحديث موضع القراءة اليوم',
+                    style: const TextStyle(
+                      fontFamily: 'Cairo',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
-              ),
               const Spacer(),
               Text(
                 'ص ${ArabicTextUtils.toArabicDigits(currentPage)}',
@@ -574,14 +586,16 @@ class _PrayerWardDistribution extends StatelessWidget {
             children: [
               const Icon(Icons.auto_awesome_rounded, size: 18, color: FatimidColors.goldPrimary),
               const SizedBox(width: 8),
-              const Text(
-                'توزيع الورد اليومي على الصلوات الخمس',
-                style: TextStyle(
-                  fontFamily: 'Cairo',
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
+                Flexible(
+                  child: Text(
+                    'توزيع الورد اليومي على الصلوات الخمس',
+                    style: const TextStyle(
+                      fontFamily: 'Cairo',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
-              ),
               const Spacer(),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),

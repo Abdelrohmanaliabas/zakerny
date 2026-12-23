@@ -213,31 +213,39 @@ class _CalendarScreenState extends State<CalendarScreen> {
               color: isSelected ? const Color(0xFF0F2C22) : const Color(0xFF64748B),
             ),
             const SizedBox(width: 8),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontFamily: 'Cairo',
-                    fontWeight: FontWeight.w900,
-                    fontSize: 13,
-                    color: isSelected ? const Color(0xFF0F2C22) : const Color(0xFF64748B),
-                  ),
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Cairo',
+                        fontWeight: FontWeight.w900,
+                        fontSize: 13,
+                        color: isSelected
+                            ? const Color(0xFF0F2C22)
+                            : const Color(0xFF64748B),
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: 10,
+                        color: isSelected
+                            ? const Color(0xFF0F2C22).withValues(alpha: 0.8)
+                            : const Color(0xFF94A3B8),
+                      ),
+                    ),
+                  ],
                 ),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    fontFamily: 'Cairo',
-                    fontSize: 10,
-                    color: isSelected
-                        ? const Color(0xFF0F2C22).withValues(alpha: 0.8)
-                        : const Color(0xFF94A3B8),
-                  ),
-                ),
-              ],
-            ),
+              ),
           ],
         ),
       ),
@@ -658,47 +666,50 @@ class _CalendarScreenState extends State<CalendarScreen> {
             width: isSelected || isToday ? 1.5 : 1,
           ),
         ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              primaryNumber,
-              style: TextStyle(
-                fontFamily: 'Cairo',
-                fontWeight: FontWeight.w900,
-                fontSize: 14,
-                color: isSelected
-                    ? const Color(0xFF0F2C22)
-                    : isToday
-                        ? FatimidColors.goldPrimary
-                        : (isDark ? Colors.white : const Color(0xFF1E293B)),
-              ),
-            ),
-            Text(
-              subNumber,
-              style: TextStyle(
-                fontFamily: 'Cairo',
-                fontSize: 9,
-                fontWeight: FontWeight.bold,
-                color: isSelected
-                    ? const Color(0xFF0F2C22).withValues(alpha: 0.8)
-                    : const Color(0xFF94A3B8),
-              ),
-            ),
-            if (hasEvent || isWhiteDay)
-              Container(
-                margin: const EdgeInsets.only(top: 2),
-                width: 4,
-                height: 4,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: hasEvent
-                      ? const Color(0xFFD97706)
-                      : const Color(0xFF059669),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  primaryNumber,
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    fontWeight: FontWeight.w900,
+                    fontSize: 14,
+                    color: isSelected
+                        ? const Color(0xFF0F2C22)
+                        : isToday
+                            ? FatimidColors.goldPrimary
+                            : (isDark ? Colors.white : const Color(0xFF1E293B)),
+                  ),
                 ),
-              ),
-          ],
-        ),
+                Text(
+                  subNumber,
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    fontSize: 9,
+                    fontWeight: FontWeight.bold,
+                    color: isSelected
+                        ? const Color(0xFF0F2C22).withValues(alpha: 0.8)
+                        : const Color(0xFF94A3B8),
+                  ),
+                ),
+                if (hasEvent || isWhiteDay)
+                  Container(
+                    margin: const EdgeInsets.only(top: 2),
+                    width: 4,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: hasEvent
+                          ? const Color(0xFFD97706)
+                          : const Color(0xFF059669),
+                    ),
+                  ),
+              ],
+            ),
+          ),
       ),
     );
   }

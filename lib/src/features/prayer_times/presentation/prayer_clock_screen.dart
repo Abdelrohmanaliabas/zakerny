@@ -70,13 +70,20 @@ class _PrayerClockScreenState extends State<PrayerClockScreen> {
           children: [
             Icon(Icons.access_alarm_rounded, color: Color(0xFFD4AF37), size: 20),
             SizedBox(width: 8),
-            Text(
-              'ساعة الحرمين • AL - FAJIA',
-              style: TextStyle(
-                fontFamily: 'Cairo',
-                fontWeight: FontWeight.bold,
-                fontSize: 16,
-                color: Color(0xFFE2C068),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.center,
+                child: Text(
+                  'ساعة الحرمين • AL - FAJIA',
+                  maxLines: 1,
+                  style: const TextStyle(
+                    fontFamily: 'Cairo',
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                    color: Color(0xFFE2C068),
+                  ),
+                ),
               ),
             ),
           ],

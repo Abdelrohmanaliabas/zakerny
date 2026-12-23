@@ -219,22 +219,23 @@ class _LockScreenSetupScreenState extends State<LockScreenSetupScreen> {
 
     return Column(
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            ChoiceChip(
-              label: const Text('ساعة في المنتصف', style: TextStyle(fontSize: 12)),
-              selected: !_previewXiaomiClock,
-              onSelected: (_) => setState(() => _previewXiaomiClock = false),
-            ),
-            const SizedBox(width: 8),
-            ChoiceChip(
-              label: const Text('ساعة شاومي (يسار)', style: TextStyle(fontSize: 12)),
-              selected: _previewXiaomiClock,
-              onSelected: (_) => setState(() => _previewXiaomiClock = true),
-            ),
-          ],
-        ),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ChoiceChip(
+                label: const Text('ساعة في المنتصف', style: TextStyle(fontSize: 12)),
+                selected: !_previewXiaomiClock,
+                onSelected: (_) => setState(() => _previewXiaomiClock = false),
+              ),
+              ChoiceChip(
+                label: const Text('ساعة شاومي (يسار)', style: TextStyle(fontSize: 12)),
+                selected: _previewXiaomiClock,
+                onSelected: (_) => setState(() => _previewXiaomiClock = true),
+              ),
+            ],
+          ),
         const SizedBox(height: 10),
         Center(
           child: Container(
@@ -698,10 +699,17 @@ class _LockScreenSetupScreenState extends State<LockScreenSetupScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'خلفية شاشة القفل',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
-              ),
+                Flexible(
+                  child: Text(
+                    'خلفية شاشة القفل',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14.5,
+                    ),
+                  ),
+                ),
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
                   visualDensity: VisualDensity.compact,
@@ -872,10 +880,17 @@ class _LockScreenSetupScreenState extends State<LockScreenSetupScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'الموضع الرأسي على الشاشة',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
-              ),
+                Flexible(
+                  child: Text(
+                    'الموضع الرأسي على الشاشة',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ),
               Wrap(
                 spacing: 6,
                 children: [

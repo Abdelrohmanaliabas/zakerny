@@ -730,12 +730,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           color: Color(0xFF0D9488),
                         ),
                         const SizedBox(width: 8),
-                        Text(
-                          'تحديد الأذكار المفعلة وسماع أصواتها:',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13.5,
-                            color: colorScheme.onSurface,
+                        Flexible(
+                          child: Text(
+                            'تحديد الأذكار المفعلة وسماع أصواتها:',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13.5,
+                              color: colorScheme.onSurface,
+                            ),
                           ),
                         ),
                       ],

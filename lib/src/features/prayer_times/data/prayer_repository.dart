@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:adhan_dart/adhan_dart.dart';
 import 'package:geolocator/geolocator.dart';
 
@@ -12,15 +14,38 @@ class PrayerRepository {
   static const _prefsKey = 'prayer_preferences';
   final AppLocalStore _store;
 
+  // Screens call getPreferences() and timesFor() from build(); the home screen
+  // does it once per second for its countdown. Decoding the preference JSON and
+  // running the adhan solar calculation on every one of those calls is pure
+  // repeat work, so both are memoised. The preference cache is validated
+  // against the raw stored string, so a write from any other repository
+  // instance is still picked up immediately.
+  String? _prefsRaw;
+  PrayerPreferences? _prefsCache;
+
+  static const _maxCachedDays = 8;
+  static final Map<String, PrayerDay> _dayCache = <String, PrayerDay>{};
+
   PrayerPreferences getPreferences() {
-    final json = _store.getJson(_prefsKey);
-    return json == null
+    final raw = _store.getString(_prefsKey);
+    if (raw != null && raw == _prefsRaw && _prefsCache != null) {
+      return _prefsCache!;
+    }
+    final prefs = raw == null
         ? PrayerPreferences.defaults()
-        : PrayerPreferences.fromJson(json);
+        : PrayerPreferences.fromJson(
+            jsonDecode(raw) as Map<String, dynamic>,
+          );
+    _prefsRaw = raw;
+    _prefsCache = prefs;
+    return prefs;
   }
 
-  Future<void> savePreferences(PrayerPreferences prefs) =>
-      _store.setJson(_prefsKey, prefs.toJson());
+  Future<void> savePreferences(PrayerPreferences prefs) {
+    _prefsRaw = null;
+    _prefsCache = null;
+    return _store.setJson(_prefsKey, prefs.toJson());
+  }
 
   Future<PrayerPreferences> useCurrentLocation(
     PrayerPreferences current,
@@ -48,6 +73,11 @@ class PrayerRepository {
 
   PrayerDay timesFor(DateTime date, PrayerPreferences prefs) {
     final normalizedDate = DateTime(date.year, date.month, date.day);
+    final cacheKey = '${normalizedDate.year}-${normalizedDate.month}-'
+        '${normalizedDate.day}|${prefs.latitude}|${prefs.longitude}|'
+        '${prefs.calculationMethod}|${prefs.madhab}';
+    final cached = _dayCache[cacheKey];
+    if (cached != null) return cached;
     final params = switch (prefs.calculationMethod) {
       'egyptian' => CalculationMethodParameters.egyptian(),
       'ummAlQura' => CalculationMethodParameters.ummAlQura(),
@@ -59,7 +89,7 @@ class PrayerRepository {
       coordinates: Coordinates(prefs.latitude, prefs.longitude),
       calculationParameters: params,
     );
-    return PrayerDay(
+    final day = PrayerDay(
       prayers: [
         PrayerMoment(key: 'fajr', name: 'الفجر', time: times.fajr.toLocal()),
         PrayerMoment(
@@ -77,5 +107,10 @@ class PrayerRepository {
         PrayerMoment(key: 'isha', name: 'العشاء', time: times.isha.toLocal()),
       ],
     );
+    if (_dayCache.length >= _maxCachedDays) {
+      _dayCache.remove(_dayCache.keys.first);
+    }
+    _dayCache[cacheKey] = day;
+    return day;
   }
 }

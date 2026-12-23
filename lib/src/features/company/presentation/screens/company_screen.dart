@@ -133,10 +133,17 @@ class _CompanyScreenState extends State<CompanyScreen> {
               ),
             ),
             const SizedBox(width: 10),
-            const Text(
-              'الاستوديو المطور وفريق العمل',
-              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
-            ),
+              Flexible(
+                child: Text(
+                  'الاستوديو المطور وفريق العمل',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 16,
+                  ),
+                ),
+              ),
           ],
         ),
       ),
@@ -421,13 +428,19 @@ class _CompanyScreenState extends State<CompanyScreen> {
                   children: [
                     Row(
                       children: [
-                        Text(
-                          _info.brandDisplay,
-                          style: const TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.w900,
-                            color: Colors.white,
-                            letterSpacing: -0.3,
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Text(
+                              _info.brandDisplay,
+                              style: const TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.w900,
+                                color: Colors.white,
+                                letterSpacing: -0.3,
+                              ),
+                            ),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -963,11 +976,15 @@ class _CompanyScreenState extends State<CompanyScreen> {
                   children: [
                     Row(
                       children: [
-                        Text(
-                          dev.name,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w900,
-                            fontSize: 16,
+                        Flexible(
+                          child: Text(
+                            dev.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 16,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -1176,11 +1193,15 @@ class _CompanyScreenState extends State<CompanyScreen> {
                     children: [
                       Row(
                         children: [
-                          Text(
-                            c.name,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 14,
+                          Flexible(
+                            child: Text(
+                              c.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 14,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 8),
