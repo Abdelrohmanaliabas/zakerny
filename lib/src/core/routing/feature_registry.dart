@@ -32,6 +32,10 @@ import '../../features/khatmah/application/khatmah_controller.dart';
 import '../../features/khatmah/data/khatmah_repository.dart';
 import '../../features/khatmah/presentation/khatmah_screen.dart';
 import '../../features/card_designer/presentation/card_designer_screen.dart';
+import '../../features/group_khatma/data/group_khatma_repository.dart';
+import '../../features/group_khatma/data/group_khatma_store.dart';
+import '../../features/group_khatma/presentation/group_khatma_board_screen.dart';
+import '../../features/group_khatma/presentation/group_khatma_home_screen.dart';
 import '../../features/ibadah_tracker/application/ibadah_controller.dart';
 import '../../features/ibadah_tracker/data/ibadah_repository.dart';
 import '../../features/ibadah_tracker/presentation/ibadah_tracker_screen.dart';
@@ -71,6 +75,8 @@ List<AppFeature> buildFeatureRegistry({
     recitationService: recitationService,
   );
   final khatmah = KhatmahController(KhatmahRepository(store));
+  final groupKhatma = GroupKhatmaRepository();
+  final groupKhatmaStore = GroupKhatmaStore(store);
   final ibadah = IbadahController(IbadahRepository(store));
   final qadaa = QadaaController(QadaaRepository(store));
   final lectureService = LectureService();
@@ -121,6 +127,21 @@ List<AppFeature> buildFeatureRegistry({
         GoRoute(
           path: '/khatmah',
           builder: (context, state) => KhatmahScreen(controller: khatmah),
+        ),
+        GoRoute(
+          path: '/group-khatma',
+          builder: (context, state) => GroupKhatmaHomeScreen(
+            repository: groupKhatma,
+            store: groupKhatmaStore,
+          ),
+        ),
+        GoRoute(
+          path: '/group-khatma/:code',
+          builder: (context, state) => GroupKhatmaBoardScreen(
+            code: state.pathParameters['code'] ?? '',
+            repository: groupKhatma,
+            store: groupKhatmaStore,
+          ),
         ),
         GoRoute(
           path: '/card-designer',

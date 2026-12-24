@@ -6,6 +6,7 @@ import 'core/notifications/notification_service.dart';
 import 'core/routing/app_router.dart';
 import 'core/storage/app_local_store.dart';
 import 'core/theme/app_theme.dart';
+import 'features/group_khatma/data/khatma_link_service.dart';
 import 'features/prayer_times/application/prayer_widget_service.dart';
 
 class ZekrniApp extends StatefulWidget {
@@ -46,6 +47,18 @@ class _ZekrniAppState extends State<ZekrniApp> {
       PrayerWidgetService.listenForDeepLinks((route) {
         if (mounted) {
           _router.push(route);
+        }
+      });
+
+      // لينك دعوة الختمة الجماعية: zakerny://khatma/CODE
+      KhatmaLinkService.initialCode().then((code) {
+        if (code != null && mounted) {
+          _router.push('/group-khatma/$code');
+        }
+      });
+      KhatmaLinkService.listen((code) {
+        if (mounted) {
+          _router.push('/group-khatma/$code');
         }
       });
     });

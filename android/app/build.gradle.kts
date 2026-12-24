@@ -30,7 +30,8 @@ android {
 
     defaultConfig {
         applicationId = "com.zakerny.app"
-        minSdk = flutter.minSdkVersion
+        // Firebase يتطلب 24 على الأقل
+        minSdk = maxOf(flutter.minSdkVersion, 24)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
@@ -72,4 +73,10 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+}
+
+// إضافة إعداد Firebase: لما تحط android/app/google-services.json
+// الإضافة بتتفعّل تلقائيًا، وقبل كده البناء بيكمل عادي.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }

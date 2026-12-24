@@ -726,6 +726,97 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       const SizedBox(height: 8),
 
+                      // 1-ب. الختمة الجماعية بكود مشترك
+                      FatimidCard(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                        onTap: () => context.push('/group-khatma'),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  colors: [Color(0xFFD4AF37), Color(0xFFB8860B)],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: FatimidColors.goldPrimary.withValues(alpha: 0.4),
+                                  width: 1,
+                                ),
+                              ),
+                              child: const Icon(
+                                Icons.groups_rounded,
+                                color: Colors.white,
+                                size: 20,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          'الختمة الجماعية',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontFamily: 'Cairo',
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 13.5,
+                                            color: isDark ? Colors.white : const Color(0xFF103024),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: FatimidColors.goldPrimary.withValues(alpha: 0.16),
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                        child: Text(
+                                          'كود مشترك',
+                                          style: TextStyle(
+                                            fontFamily: 'Cairo',
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.bold,
+                                            color: isDark ? FatimidColors.goldLight : const Color(0xFF7A5B0B),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    'اقرأ مع أصحابك: كل واحد يحجز أجزاء، والكل يشوف التقدم',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontFamily: 'Cairo',
+                                      fontSize: 11.5,
+                                      color: isDark ? const Color(0xFFA5C4B8) : const Color(0xFF4A6B5F),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Icon(
+                              Icons.chevron_left_rounded,
+                              size: 20,
+                              color: FatimidColors.goldPrimary.withValues(alpha: 0.8),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+
                       // 2. سجل المحاسبة والعبادات اليومية
                       FatimidCard(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),

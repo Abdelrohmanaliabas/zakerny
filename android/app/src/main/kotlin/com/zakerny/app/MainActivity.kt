@@ -21,12 +21,21 @@ import java.util.concurrent.Executors
 
 class MainActivity : AudioServiceActivity() {
     private val WIDGET_CHANNEL = "com.zakerny.app/prayer_widget"
+    private val KHATMA_LINK_CHANNEL = "com.zakerny.app/khatma_link"
     private val PICK_LOCK_BG_REQUEST = 9042
     private var pendingPickResult: MethodChannel.Result? = null
     private val ioExecutor = Executors.newSingleThreadExecutor()
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+
+        // دعوة الختمة الجماعية: zakerny://khatma/CODE
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, KHATMA_LINK_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "getInitialUri" -> result.success(intent?.dataString)
+                else -> result.notImplemented()
+            }
+        }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, WIDGET_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
@@ -129,6 +138,13 @@ class MainActivity : AudioServiceActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        val linkUri = intent.dataString
+        if (linkUri != null) {
+            val engine = flutterEngine
+            if (engine != null) {
+                MethodChannel(engine.dartExecutor.binaryMessenger, KHATMA_LINK_CHANNEL).invokeMethod("onUri", linkUri)
+            }
+        }
         val route = intent.getStringExtra("route")
         if (route != null) {
             intent.removeExtra("route")
