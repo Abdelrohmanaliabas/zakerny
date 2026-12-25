@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zakerny/src/features/company/data/models/company_info_model.dart';
 import 'package:zakerny/src/features/company/presentation/screens/company_screen.dart';

@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
@@ -106,10 +106,12 @@ class _CardDesignerScreenState extends State<CardDesignerScreen> {
       );
       await file.writeAsBytes(pngBytes);
 
-      // ignore: deprecated_member_use
-      await Share.shareXFiles(
-        [XFile(file.path, mimeType: 'image/png')],
-        text: '${_textController.text}\n\n— ${_referenceController.text}\n(تمت المشاركة عبر تطبيق ذكرني)',
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path, mimeType: 'image/png')],
+          text:
+              '${_textController.text}\n\n— ${_referenceController.text}\n(تمت المشاركة عبر تطبيق ذكرني)',
+        ),
       );
     } catch (e) {
       if (mounted) {

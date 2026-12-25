@@ -11,10 +11,9 @@ import '../domain/tawashih_models.dart';
 
 class DuaTawashihController extends ChangeNotifier {
   DuaTawashihController({
-    required DuaTawashihRepository repository,
-    required RecitationService recitationService,
-  })  : _repository = repository,
-        _recitationService = recitationService {
+    required this._repository,
+    required this._recitationService,
+  }) {
     _recitationService.activeRecitationNotifier.addListener(
       _onRecitationActiveChanged,
     );

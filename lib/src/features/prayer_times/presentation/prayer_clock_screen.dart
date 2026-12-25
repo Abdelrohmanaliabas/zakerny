@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:hijri/hijri_calendar.dart';
 import 'package:intl/intl.dart';
 import '../../../core/desktop/desktop_background_service.dart';
@@ -594,120 +594,146 @@ class _PrayerClockScreenState extends State<PrayerClockScreen> {
       _ClockPrayerRow('AL ISHA', 'العشاء', 'isha', find('isha')?.time),
     ];
 
-    return Column(
-      children: items.map((item) {
-        final isActive = item.key.toLowerCase() == activeKey.toLowerCase();
-        final timeStr = item.time != null
-            ? DateFormat('hh:mm', 'en').format(item.time!)
-            : '--:--';
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isNarrow = constraints.maxWidth < 235;
+        final horizontalPadding = isNarrow ? 6.0 : 10.0;
+        final englishWidth = isNarrow ? 54.0 : 72.0;
+        final timeWidth = isNarrow ? 58.0 : 74.0;
+        final arabicWidth = isNarrow ? 44.0 : 54.0;
+        final gapWidth = isNarrow ? 5.0 : 8.0;
+        final trailingGap = isNarrow ? 6.0 : 10.0;
 
-        return Container(
-          margin: const EdgeInsets.symmetric(vertical: 2.8),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: isActive ? const Color(0xFF1B2418) : const Color(0xFF0F151E),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: isActive ? const Color(0xFFD4AF37) : const Color(0xFF222C3A),
-              width: isActive ? 1.5 : 1,
-            ),
-            boxShadow: isActive
-                ? [
-                    BoxShadow(
-                      color: const Color(0xFFD4AF37).withValues(alpha: 0.25),
-                      blurRadius: 8,
-                    ),
-                  ]
-                : null,
-          ),
-          child: Row(
-            children: [
-              // English Name
-              SizedBox(
-                width: 72,
-                child: Text(
-                  item.englishName,
-                  style: TextStyle(
-                    fontFamily: 'Cairo',
-                    fontSize: 11,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.6,
-                    color: isActive ? const Color(0xFFFDE047) : const Color(0xFF94A3B8),
-                  ),
-                ),
+        return Column(
+          children: items.map((item) {
+            final isActive = item.key.toLowerCase() == activeKey.toLowerCase();
+            final timeStr = item.time != null
+                ? DateFormat('hh:mm', 'en').format(item.time!)
+                : '--:--';
+
+            return Container(
+              margin: const EdgeInsets.symmetric(vertical: 2.8),
+              padding: EdgeInsets.symmetric(
+                horizontal: horizontalPadding,
+                vertical: 6,
               ),
-
-              const Spacer(),
-
-              // Black Beveled Time Display Box
-              Container(
-                width: 74,
-                padding: const EdgeInsets.symmetric(vertical: 3),
-                decoration: BoxDecoration(
-                  color: Colors.black,
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(
-                    color: isActive ? const Color(0xFFFF2222) : const Color(0xFF2A3648),
-                  ),
+              decoration: BoxDecoration(
+                color: isActive ? const Color(0xFF1B2418) : const Color(0xFF0F151E),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: isActive ? const Color(0xFFD4AF37) : const Color(0xFF222C3A),
+                  width: isActive ? 1.5 : 1,
                 ),
-                child: Center(
-                  child: Text(
-                    timeStr,
-                    style: const TextStyle(
-                      fontFamily: 'monospace',
-                      fontSize: 14,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFFFF2222),
-                      letterSpacing: 1,
+                boxShadow: isActive
+                    ? [
+                        BoxShadow(
+                          color: const Color(0xFFD4AF37).withValues(alpha: 0.25),
+                          blurRadius: 8,
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Row(
+                children: [
+                  // English Name
+                  SizedBox(
+                    width: englishWidth,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        item.englishName,
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 11,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.6,
+                          color: isActive ? const Color(0xFFFDE047) : const Color(0xFF94A3B8),
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ),
 
-              const SizedBox(width: 8),
+                  const Spacer(),
 
-              // Glowing Red LED Dot Indicator
-              Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: isActive ? const Color(0xFFFF1E1E) : const Color(0xFF2D0E0E),
-                  border: Border.all(
-                    color: isActive ? const Color(0xFFFF8888) : const Color(0xFF451515),
-                  ),
-                  boxShadow: isActive
-                      ? [
-                          BoxShadow(
-                            color: const Color(0xFFFF1E1E).withValues(alpha: 0.9),
-                            blurRadius: 6,
-                            spreadRadius: 2,
+                  // Black Beveled Time Display Box
+                  Container(
+                    width: timeWidth,
+                    padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 2),
+                    decoration: BoxDecoration(
+                      color: Colors.black,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(
+                        color: isActive ? const Color(0xFFFF2222) : const Color(0xFF2A3648),
+                      ),
+                    ),
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          timeStr,
+                          style: const TextStyle(
+                            fontFamily: 'monospace',
+                            fontSize: 14,
+                            fontWeight: FontWeight.w900,
+                            color: Color(0xFFFF2222),
+                            letterSpacing: 1,
                           ),
-                        ]
-                      : null,
-                ),
-              ),
-
-              const SizedBox(width: 10),
-
-              // Arabic Name
-              SizedBox(
-                width: 54,
-                child: Text(
-                  item.arabicName,
-                  textAlign: TextAlign.right,
-                  style: TextStyle(
-                    fontFamily: 'Cairo',
-                    fontSize: 13,
-                    fontWeight: FontWeight.w900,
-                    color: isActive ? const Color(0xFFF59E0B) : const Color(0xFFE2C068),
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+
+                  SizedBox(width: gapWidth),
+
+                  // Glowing Red LED Dot Indicator
+                  Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: isActive ? const Color(0xFFFF1E1E) : const Color(0xFF2D0E0E),
+                      border: Border.all(
+                        color: isActive ? const Color(0xFFFF8888) : const Color(0xFF451515),
+                      ),
+                      boxShadow: isActive
+                          ? [
+                              BoxShadow(
+                                color: const Color(0xFFFF1E1E).withValues(alpha: 0.9),
+                                blurRadius: 6,
+                                spreadRadius: 2,
+                              ),
+                            ]
+                          : null,
+                    ),
+                  ),
+
+                  SizedBox(width: trailingGap),
+
+                  // Arabic Name
+                  SizedBox(
+                    width: arabicWidth,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        item.arabicName,
+                        textAlign: TextAlign.right,
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 13,
+                          fontWeight: FontWeight.w900,
+                          color: isActive ? const Color(0xFFF59E0B) : const Color(0xFFE2C068),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            );
+          }).toList(),
         );
-      }).toList(),
+      },
     );
   }
 

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 enum QadaaPrayerType {
   fajr('fajr', 'صلاة الفجر', 2, Icons.wb_twilight_rounded, Color(0xFF2563EB)),

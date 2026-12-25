@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/widgets/fatimid_decorations.dart';
@@ -523,10 +523,12 @@ class LecturePlayerBottomSheet extends StatelessWidget {
                     ),
                   ),
                   onPressed: () {
-                    // ignore: deprecated_member_use
-                    Share.share(
-                      'استمع إلى "${lecture.title}" لـ ${lecture.sheikhName}\n${lecture.audioUrl}\nعبر تطبيق ذكرني',
-                      subject: lecture.title,
+                    SharePlus.instance.share(
+                      ShareParams(
+                        text:
+                            'استمع إلى "${lecture.title}" لـ ${lecture.sheikhName}\n${lecture.audioUrl}\nعبر تطبيق ذكرني',
+                        subject: lecture.title,
+                      ),
                     );
                   },
                 ),

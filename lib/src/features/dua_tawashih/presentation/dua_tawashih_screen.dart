@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
@@ -605,120 +605,137 @@ class _DuaCard extends StatelessWidget {
           const SizedBox(height: 14),
 
           // Bottom Action Row (Counter + Copy + Share + Open Card Designer)
-          Row(
-            children: [
-              // Repeat / Counter Button
-              if (dua.targetRepeat > 1) ...[
-                InkWell(
-                  onTap: () => controller.incrementDuaCount(dua.id),
-                  borderRadius: BorderRadius.circular(14),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      gradient: isCompleted ? FatimidColors.goldGradient : null,
-                      color: isCompleted
-                          ? null
-                          : (isDark
-                              ? FatimidColors.obsidianCard
-                              : FatimidColors.goldPrimary.withValues(alpha: 0.12)),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: FatimidColors.goldPrimary.withValues(alpha: 0.5),
-                        width: 1,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          isCompleted ? Icons.check_circle_rounded : Icons.fingerprint_rounded,
-                          size: 16,
-                          color: isCompleted ? const Color(0xFF261800) : FatimidColors.goldPrimary,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          'تكرار: $count / ${dua.targetRepeat}',
-                          style: TextStyle(
-                            fontFamily: 'Cairo',
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 4,
+              runSpacing: 4,
+              children: [
+                // Repeat / Counter Button
+                if (dua.targetRepeat > 1)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      InkWell(
+                        onTap: () => controller.incrementDuaCount(dua.id),
+                        borderRadius: BorderRadius.circular(14),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            gradient: isCompleted ? FatimidColors.goldGradient : null,
                             color: isCompleted
-                                ? const Color(0xFF261800)
-                                : (isDark ? Colors.white : const Color(0xFF19382C)),
+                                ? null
+                                : (isDark
+                                    ? FatimidColors.obsidianCard
+                                    : FatimidColors.goldPrimary.withValues(alpha: 0.12)),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: FatimidColors.goldPrimary.withValues(alpha: 0.5),
+                              width: 1,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                isCompleted ? Icons.check_circle_rounded : Icons.fingerprint_rounded,
+                                size: 16,
+                                color: isCompleted ? const Color(0xFF261800) : FatimidColors.goldPrimary,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                'تكرار: $count / ${dua.targetRepeat}',
+                                style: TextStyle(
+                                  fontFamily: 'Cairo',
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: isCompleted
+                                      ? const Color(0xFF261800)
+                                      : (isDark ? Colors.white : const Color(0xFF19382C)),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                ),
-                if (count > 0)
-                  IconButton(
-                    iconSize: 18,
-                    tooltip: 'تصفير العداد',
-                    icon: const Icon(Icons.refresh_rounded, size: 18),
-                    onPressed: () => controller.resetDuaCount(dua.id),
-                  ),
-                const Spacer(),
-              ] else
-                const Spacer(),
-
-              // Copy Button
-              IconButton(
-                tooltip: 'نسخ الدعاء',
-                icon: const Icon(Icons.copy_rounded, size: 19),
-                color: isDark ? Colors.white70 : const Color(0xFF335547),
-                onPressed: () {
-                  final formatted = '${dua.title}\n\n${dua.text}\n\n[المصدر: ${dua.source}]\n— تطبيق ذكرني';
-                  Clipboard.setData(ClipboardData(text: formatted));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      backgroundColor: isDark ? const Color(0xFF122820) : const Color(0xFF0F3628),
-                      content: Row(
-                        children: [
-                          const Icon(Icons.check_circle_rounded, color: FatimidColors.goldPrimary, size: 18),
-                          const SizedBox(width: 8),
-                          const Text(
-                            'تم نسخ الدعاء إلى الحافظة بنجاح',
-                            style: TextStyle(fontFamily: 'Cairo', fontSize: 13, color: Colors.white),
-                          ),
-                        ],
                       ),
-                      duration: const Duration(seconds: 2),
+                      if (count > 0)
+                        IconButton(
+                          iconSize: 18,
+                          tooltip: 'تصفير العداد',
+                          icon: const Icon(Icons.refresh_rounded, size: 18),
+                          onPressed: () => controller.resetDuaCount(dua.id),
+                        ),
+                    ],
+                  )
+                else
+                  const SizedBox.shrink(),
+
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Copy Button
+                    IconButton(
+                      tooltip: 'نسخ الدعاء',
+                      icon: const Icon(Icons.copy_rounded, size: 19),
+                      color: isDark ? Colors.white70 : const Color(0xFF335547),
+                      onPressed: () {
+                        final formatted = '${dua.title}\n\n${dua.text}\n\n[المصدر: ${dua.source}]\n— تطبيق ذكرني';
+                        Clipboard.setData(ClipboardData(text: formatted));
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            backgroundColor: isDark ? const Color(0xFF122820) : const Color(0xFF0F3628),
+                            content: Row(
+                              children: [
+                                const Icon(Icons.check_circle_rounded, color: FatimidColors.goldPrimary, size: 18),
+                                const SizedBox(width: 8),
+                                const Text(
+                                  'تم نسخ الدعاء إلى الحافظة بنجاح',
+                                  style: TextStyle(fontFamily: 'Cairo', fontSize: 13, color: Colors.white),
+                                ),
+                              ],
+                            ),
+                            duration: const Duration(seconds: 2),
+                          ),
+                        );
+                      },
                     ),
-                  );
-                },
-              ),
 
-              // Share Button
-              IconButton(
-                tooltip: 'مشاركة الدعاء',
-                icon: const Icon(Icons.share_rounded, size: 19),
-                color: isDark ? Colors.white70 : const Color(0xFF335547),
-                onPressed: () async {
-                  final formatted = '${dua.title}\n\n${dua.text}\n\n[المصدر: ${dua.source}]\n— تطبيق ذكرني';
-                  // ignore: deprecated_member_use
-                  await Share.share(formatted, subject: dua.title);
-                },
-              ),
+                    // Share Button
+                    IconButton(
+                      tooltip: 'مشاركة الدعاء',
+                      icon: const Icon(Icons.share_rounded, size: 19),
+                      color: isDark ? Colors.white70 : const Color(0xFF335547),
+                      onPressed: () async {
+                        final formatted = '${dua.title}\n\n${dua.text}\n\n[المصدر: ${dua.source}]\n— تطبيق ذكرني';
+                        await SharePlus.instance.share(
+                          ShareParams(text: formatted, subject: dua.title),
+                        );
+                      },
+                    ),
 
-              // Design Card (صانع البطاقات)
-              IconButton(
-                tooltip: 'تصميم بطاقة دعاء إسلامية',
-                icon: const Icon(Icons.palette_outlined, size: 20),
-                color: FatimidColors.goldPrimary,
-                onPressed: () {
-                  context.push(
-                    '/card-designer',
-                    extra: {
-                      'text': dua.text,
-                      'reference': dua.source,
-                      'isQuran': dua.category == DuaCategoryType.quranic,
-                    },
-                  );
-                },
-              ),
-            ],
+                    // Design Card (صانع البطاقات)
+                    IconButton(
+                      tooltip: 'تصميم بطاقة دعاء إسلامية',
+                      icon: const Icon(Icons.palette_outlined, size: 20),
+                      color: FatimidColors.goldPrimary,
+                      onPressed: () {
+                        context.push(
+                          '/card-designer',
+                          extra: {
+                            'text': dua.text,
+                            'reference': dua.source,
+                            'isQuran': dua.category == DuaCategoryType.quranic,
+                          },
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -1254,8 +1271,9 @@ class _TawashihCard extends StatelessWidget {
                 color: isDark ? Colors.white60 : const Color(0xFF4C6A5E),
                 onPressed: () async {
                   final text = '«${item.title}»\nبصوت: ${item.munshidName}\n\n${item.lyrics}\n\nاستمع الآن عبر تطبيق ذكرني';
-                  // ignore: deprecated_member_use
-                  await Share.share(text, subject: item.title);
+                  await SharePlus.instance.share(
+                    ShareParams(text: text, subject: item.title),
+                  );
                 },
               ),
             ],
@@ -2239,8 +2257,9 @@ class _RuqyahItemCard extends StatelessWidget {
                 color: isDark ? Colors.white70 : const Color(0xFF335547),
                 onPressed: () async {
                   final formatted = '«${item.title}»\n\n${item.arabicText}\n\nالمصدر: ${item.source}\n${item.instructions != null ? 'كيفية الرقية: ${item.instructions}\n' : ''}— تمت المشاركة عبر تطبيق ذكرني';
-                  // ignore: deprecated_member_use
-                  await Share.share(formatted, subject: item.title);
+                  await SharePlus.instance.share(
+                    ShareParams(text: formatted, subject: item.title),
+                  );
                 },
               ),
 

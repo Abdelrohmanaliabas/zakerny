@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../../../../core/widgets/fatimid_decorations.dart';
@@ -10,8 +10,8 @@ import 'reciter_avatar.dart';
 class RecitationPlayerBar extends StatefulWidget {
   const RecitationPlayerBar({
     super.key,
-    RecitationService? service,
-  }) : _service = service;
+    this._service,
+  });
 
   final RecitationService? _service;
 

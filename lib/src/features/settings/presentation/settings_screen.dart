@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:go_router/go_router.dart';
 
@@ -458,59 +458,64 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           width: isSelected ? 1.5 : 1,
                         ),
                       ),
-                      child: ListTile(
-                        dense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 2,
-                        ),
-                        leading: Icon(
-                          isSelected
-                              ? Icons.radio_button_checked
-                              : Icons.radio_button_unchecked,
-                          color: isSelected
-                              ? const Color(0xFF0D9488)
-                              : colorScheme.outline,
-                        ),
-                        title: Text(
-                          voice.name,
-                          style: TextStyle(
-                            fontWeight: isSelected
-                                ? FontWeight.bold
-                                : FontWeight.w500,
-                            color: isSelected ? const Color(0xFF0D9488) : null,
+                      child: Material(
+                        type: MaterialType.transparency,
+                        borderRadius: BorderRadius.circular(14),
+                        clipBehavior: Clip.antiAlias,
+                        child: ListTile(
+                          dense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 2,
                           ),
-                        ),
-                        subtitle: Text(
-                          voice.subtitle,
-                          style: const TextStyle(fontSize: 11),
-                        ),
-                        trailing: IconButton.filledTonal(
-                          style: IconButton.styleFrom(
-                            backgroundColor: isPlaying
+                          leading: Icon(
+                            isSelected
+                                ? Icons.radio_button_checked
+                                : Icons.radio_button_unchecked,
+                            color: isSelected
                                 ? const Color(0xFF0D9488)
-                                : const Color(
-                                    0xFF0D9488,
-                                  ).withValues(alpha: 0.15),
-                            foregroundColor: isPlaying
-                                ? Colors.white
-                                : const Color(0xFF0D9488),
+                                : colorScheme.outline,
                           ),
-                          icon: Icon(
-                            isPlaying
-                                ? Icons.stop_rounded
-                                : Icons.play_arrow_rounded,
-                            size: 20,
+                          title: Text(
+                            voice.name,
+                            style: TextStyle(
+                              fontWeight: isSelected
+                                  ? FontWeight.bold
+                                  : FontWeight.w500,
+                              color: isSelected ? const Color(0xFF0D9488) : null,
+                            ),
                           ),
-                          tooltip: isPlaying ? 'إيقاف' : 'استماع',
-                          onPressed: () => _toggleAudioPreview(voice),
+                          subtitle: Text(
+                            voice.subtitle,
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                          trailing: IconButton.filledTonal(
+                            style: IconButton.styleFrom(
+                              backgroundColor: isPlaying
+                                  ? const Color(0xFF0D9488)
+                                  : const Color(
+                                      0xFF0D9488,
+                                    ).withValues(alpha: 0.15),
+                              foregroundColor: isPlaying
+                                  ? Colors.white
+                                  : const Color(0xFF0D9488),
+                            ),
+                            icon: Icon(
+                              isPlaying
+                                  ? Icons.stop_rounded
+                                  : Icons.play_arrow_rounded,
+                              size: 20,
+                            ),
+                            tooltip: isPlaying ? 'إيقاف' : 'استماع',
+                            onPressed: () => _toggleAudioPreview(voice),
+                          ),
+                          onTap: () {
+                            setState(() {
+                              _prefs = _prefs.copyWith(adhanVoice: voice.id);
+                            });
+                            _save(_prefs);
+                          },
                         ),
-                        onTap: () {
-                          setState(() {
-                            _prefs = _prefs.copyWith(adhanVoice: voice.id);
-                          });
-                          _save(_prefs);
-                        },
                       ),
                     );
                   }),

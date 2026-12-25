@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zakerny/src/features/quran/domain/quran_models.dart';
 import 'package:zakerny/src/features/quran/presentation/screens/quran_tv_channel_screen.dart';

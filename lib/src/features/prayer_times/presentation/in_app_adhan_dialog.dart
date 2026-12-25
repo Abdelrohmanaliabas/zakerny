@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:just_audio/just_audio.dart';
 import '../../../core/utils/audio_asset_utils.dart';
 import '../../../core/widgets/fatimid_decorations.dart';

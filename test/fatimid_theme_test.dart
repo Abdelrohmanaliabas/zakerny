@@ -1,5 +1,5 @@
 import 'package:adhan_dart/adhan_dart.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zakerny/src/core/widgets/fatimid_decorations.dart';
 import 'package:zakerny/src/core/widgets/islamic_background.dart';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 enum DuaCategoryType {
   quranic('quranic', 'أدعية قرآنية', Icons.menu_book_rounded, 'أدعية مباركة من آيات الذكر الحكيم'),

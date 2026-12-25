@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
@@ -216,98 +216,103 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                             ),
                           ],
                         ),
-                        child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                          onTap: () => setState(() => _selectedPrayerKey = prayer.key),
-                          leading: Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              gradient: isSelected ? FatimidColors.goldGradient : null,
-                              color: isSelected
-                                  ? null
-                                  : FatimidColors.goldPrimary.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Icon(
-                              isSunrise
-                                  ? Icons.wb_sunny_rounded
-                                  : (isNext ? Icons.notifications_active_rounded : Icons.access_time_rounded),
-                              color: isSelected
-                                  ? const Color(0xFF332000)
-                                  : FatimidColors.goldPrimary,
-                              size: 22,
-                            ),
-                          ),
-                          title: Row(
-                            children: [
-                              Text(
-                                prayer.name,
-                                style: TextStyle(
-                                  fontFamily: 'Cairo',
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 16,
-                                  color: isSelected
-                                      ? Colors.white
-                                      : (isDark ? Colors.white : const Color(0xFF102A21)),
-                                ),
+                        child: Material(
+                          type: MaterialType.transparency,
+                          borderRadius: BorderRadius.circular(18),
+                          clipBehavior: Clip.antiAlias,
+                          child: ListTile(
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                            onTap: () => setState(() => _selectedPrayerKey = prayer.key),
+                            leading: Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                gradient: isSelected ? FatimidColors.goldGradient : null,
+                                color: isSelected
+                                    ? null
+                                    : FatimidColors.goldPrimary.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(12),
                               ),
-                              if (isNext) ...[
-                                const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                                  decoration: BoxDecoration(
-                                    color: FatimidColors.goldPrimary.withValues(alpha: isSelected ? 0.25 : 0.15),
-                                    borderRadius: BorderRadius.circular(6),
+                              child: Icon(
+                                isSunrise
+                                    ? Icons.wb_sunny_rounded
+                                    : (isNext ? Icons.notifications_active_rounded : Icons.access_time_rounded),
+                                color: isSelected
+                                    ? const Color(0xFF332000)
+                                    : FatimidColors.goldPrimary,
+                                size: 22,
+                              ),
+                            ),
+                            title: Row(
+                              children: [
+                                Text(
+                                  prayer.name,
+                                  style: TextStyle(
+                                    fontFamily: 'Cairo',
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 16,
+                                    color: isSelected
+                                        ? Colors.white
+                                        : (isDark ? Colors.white : const Color(0xFF102A21)),
                                   ),
-                                  child: Text(
-                                    'القادمة',
-                                    style: TextStyle(
-                                      fontFamily: 'Cairo',
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
-                                      color: isSelected ? FatimidColors.goldLight : const Color(0xFFD97706),
+                                ),
+                                if (isNext) ...[
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                    decoration: BoxDecoration(
+                                      color: FatimidColors.goldPrimary.withValues(alpha: isSelected ? 0.25 : 0.15),
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      'القادمة',
+                                      style: TextStyle(
+                                        fontFamily: 'Cairo',
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                        color: isSelected ? FatimidColors.goldLight : const Color(0xFFD97706),
+                                      ),
                                     ),
                                   ),
-                                ),
+                                ],
                               ],
-                            ],
-                          ),
-                          subtitle: Text(
-                            isSunrise
-                                ? 'وقت الشروق'
-                                : (isEnabled ? 'التنبيه والأذان مفعل' : 'التنبيه متوقف'),
-                            style: TextStyle(
-                              fontFamily: 'Cairo',
-                              fontSize: 12,
-                              color: isSelected
-                                  ? Colors.white.withValues(alpha: 0.8)
-                                  : (isDark ? const Color(0xFFA5C4B8) : const Color(0xFF5B7A6F)),
                             ),
-                          ),
-                          trailing: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? Colors.white.withValues(alpha: 0.18)
-                                  : FatimidColors.goldPrimary.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: isSelected
-                                    ? Colors.white.withValues(alpha: 0.4)
-                                    : FatimidColors.goldPrimary.withValues(alpha: 0.3),
-                                width: 0.8,
-                              ),
-                            ),
-                            child: Text(
-                              _timeFormat.format(prayer.time),
+                            subtitle: Text(
+                              isSunrise
+                                  ? 'وقت الشروق'
+                                  : (isEnabled ? 'التنبيه والأذان مفعل' : 'التنبيه متوقف'),
                               style: TextStyle(
                                 fontFamily: 'Cairo',
-                                fontWeight: FontWeight.w900,
-                                fontSize: 14,
+                                fontSize: 12,
                                 color: isSelected
-                                    ? FatimidColors.goldLight
-                                    : (isDark ? FatimidColors.goldLight : const Color(0xFF7A5805)),
+                                    ? Colors.white.withValues(alpha: 0.8)
+                                    : (isDark ? const Color(0xFFA5C4B8) : const Color(0xFF5B7A6F)),
+                              ),
+                            ),
+                            trailing: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? Colors.white.withValues(alpha: 0.18)
+                                    : FatimidColors.goldPrimary.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: isSelected
+                                      ? Colors.white.withValues(alpha: 0.4)
+                                      : FatimidColors.goldPrimary.withValues(alpha: 0.3),
+                                  width: 0.8,
+                                ),
+                              ),
+                              child: Text(
+                                _timeFormat.format(prayer.time),
+                                style: TextStyle(
+                                  fontFamily: 'Cairo',
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 14,
+                                  color: isSelected
+                                      ? FatimidColors.goldLight
+                                      : (isDark ? FatimidColors.goldLight : const Color(0xFF7A5805)),
+                                ),
                               ),
                             ),
                           ),

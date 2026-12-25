@@ -3,8 +3,7 @@ import '../data/tafsir_service.dart';
 import '../domain/quran_models.dart';
 
 class QuranController {
-  QuranController(this.repository, {TafsirService? tafsirService})
-      : _tafsirService = tafsirService;
+  QuranController(this.repository, {this._tafsirService});
   final QuranRepository repository;
   TafsirService? _tafsirService;
 
