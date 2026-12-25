@@ -1,7 +1,7 @@
 ; Inno Setup Script for Zakerny (ذكرني)
 #define MyAppName "ذكرني"
 #define MyAppEnglishName "Zakerny"
-#define MyAppVersion "1.0.3"
+#define MyAppVersion "1.0.5"
 #define MyAppPublisher "Zakerny"
 #define MyAppExeName "zakerny.exe"
 
@@ -15,7 +15,7 @@ CloseApplications=yes
 DefaultDirName={autopf}\Zakerny
 DefaultGroupName=ذكرني
 OutputDir=..\release
-OutputBaseFilename=Zakerny_Windows_Setup_v1.0.3
+OutputBaseFilename=Zakerny_Windows_Setup_v1.0.5
 SetupIconFile=..\windows\runner\resources\app_icon.ico
 Compression=lzma2/ultra64
 SolidCompression=yes
